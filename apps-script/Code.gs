@@ -16,6 +16,7 @@ function doGet() {
 function setup() {
   sheet_();
   catSheet_();
+  setSheet_();
 }
 
 function sheet_() {
@@ -306,4 +307,57 @@ function renameCat(from, to) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------- 給自己的話（存在「settings」工作表：A 欄 key、B 欄 value） ---------- */
+
+const SET_SHEET = 'settings';
+
+function setSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SET_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SET_SHEET);
+    sh.getRange(1, 1, 1, 2).setValues([['key', 'value']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function getSetting_(key) {
+  const sh = setSheet_();
+  const n = sh.getLastRow();
+  if (n < 2) return '';
+  const rows = sh.getRange(2, 1, n - 1, 2).getValues();
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][0]) === key) return String(rows[i][1] == null ? '' : rows[i][1]);
+  return '';
+}
+
+function setSetting_(key, value) {
+  const sh = setSheet_();
+  const n = sh.getLastRow();
+  const keys = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
+  const i = keys.indexOf(key);
+  if (i >= 0) sh.getRange(i + 2, 2).setValue(txt_(value));
+  else sh.appendRow([key, txt_(value)]);
+}
+
+function getSheetUrl() {
+  return SpreadsheetApp.getActiveSpreadsheet().getUrl();
+}
+
+function getNote() {
+  return getSetting_('note');
+}
+
+function saveNote(text) {
+  const t = String(text == null ? '' : text).slice(0, 5000);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    setSetting_('note', t);
+  } finally {
+    lock.releaseLock();
+  }
+  return t;
 }

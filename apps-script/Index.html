@@ -89,11 +89,11 @@ dialog .full{grid-column:1/-1}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0005;max-width:calc(100% - 32px)}
 #toast[hidden]{display:none}
 #toast button{background:transparent;color:var(--rec);border:0;font-weight:700}
-details{margin-top:36px;border-top:1px solid var(--line);padding-top:12px}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
-#io{display:grid;gap:10px}
-#io .drow{grid-column:auto}
-@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl{grid-column:1/-1}.stats{margin-left:0;width:100%}}
+#foot{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px}
+#foot a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+#foot a[hidden]{display:none}
+#foot button{min-height:38px;font-size:14px;color:var(--mute)}
+@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl,#add button{grid-column:1/-1}.stats{margin-left:0;width:100%}}
 @media(max-width:460px){dialog form{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:112px minmax(0,1fr)}}
 #shareBtn{margin-left:auto;background:transparent;color:#fff;border-color:#3a3a42}
 .stats{margin-left:0}
@@ -101,6 +101,16 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 #sh .lnk{display:flex;gap:8px}
 #sh .lnk input{flex:1}
 .line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none;padding:0 16px}
+#noteBox{margin-top:36px;border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:var(--card)}
+#noteBox .nh{display:flex;align-items:center;gap:10px}
+#noteBox h2{margin:0;font:800 20px/1.2 Archivo,"Noto Sans TC",sans-serif;display:flex;align-items:center;gap:10px;flex:1}
+#noteBox h2 .dot{font-size:28px;box-shadow:none}
+#noteBox .nh button{min-height:38px;font-size:14px}
+#nbText{margin:12px 0 0;font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#nbText.empty{color:var(--mute);font-size:15px}
+#nbForm{margin-top:12px;display:grid;gap:10px}
+#nbForm[hidden]{display:none}
+#nbInput{min-height:140px;line-height:1.6}
 /* 手機：精簡列表 */
 @media(max-width:600px){
  header{padding-top:14px;padding-bottom:16px}
@@ -169,14 +179,19 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <div class="chips" id="cats-f"></div>
   <div id="list"></div>
 
-  <details>
-   <summary>匯出／匯入（備份用）</summary>
-   <div id="io">
-    <textarea id="ioText" placeholder="按「產生備份」後複製這段文字保存；或貼上之前的備份後按「匯入」"></textarea>
-    <div class="drow"><button type="button" id="exp">產生備份</button><button type="button" id="cpy">複製</button><span class="sp"></span><button type="button" id="imp">匯入</button></div>
-    <button type="button" id="fill">幫舊影片補抓標題、縮圖</button>
-       </div>
-  </details>
+  <section id="noteBox" aria-labelledby="nbH">
+   <div class="nh"><h2 id="nbH"><span class="dot"></span>給自己的話</h2><button type="button" id="nbEdit">編輯</button></div>
+   <p id="nbText"></p>
+   <div id="nbForm" hidden>
+    <textarea id="nbInput" maxlength="5000" aria-label="給自己的話" placeholder="例如：為什麼要留這些影片、想從中得到什麼、看完要做到的事…"></textarea>
+    <div class="drow"><span class="sp"></span><button type="button" id="nbCancel">取消</button><button type="button" class="pri" id="nbSave">儲存</button></div>
+   </div>
+  </section>
+
+  <footer id="foot">
+   <a id="sheetLink" href="#" target="_blank" rel="noopener" hidden>開啟試算表（資料與備份）</a>
+   <button type="button" id="fill">補抓標題、縮圖</button>
+  </footer>
  </div>
 </main>
 
@@ -246,11 +261,11 @@ const normUrl=s=>{s=(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s
 
 const TABS=[['todo','待看'],['review','想回顧'],['done','已看完'],['all','全部']];
 
-let items=new Map(), cats=[], view='todo', cat='', db=null, col=null, base='', lastDel=null, editing=null, tTimer=0;
+let items=new Map(), cats=[], note='', view='todo', cat='', db=null, col=null, base='', lastDel=null, editing=null, tTimer=0;
 try{const v=JSON.parse(localStorage.getItem('remindme.view')||'{}');if(v.view)view=v.view;if(v.sort)$('sort').value=v.sort}catch{}
 
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]));localStorage.setItem(LS+'.cats',JSON.stringify(cats))}catch{}};
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]));localStorage.setItem(LS+'.cats',JSON.stringify(cats));localStorage.setItem(LS+'.note',note)}catch{}};
 // 管理的分類＋影片上出現但不在清單裡的分類（例如匯入的）
 const allCats=()=>{const out=[...cats];for(const x of items.values())if(x.cat&&!out.includes(x.cat))out.push(x.cat);return out};
 const setSync=t=>$('sync').textContent=t;
@@ -261,7 +276,7 @@ const put=async it=>{it.updated=Date.now();items.set(it.id,it);render();cache();
 const drop=async id=>{const it=items.get(id);items.delete(id);render();cache();await run('deleteItem',id,'刪除失敗，請重新整理');return it};
 async function load(){
  if(pending)return;
- try{const [arr,cs]=await Promise.all([call('getItems'),call('getCats')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;render();cache();setSync(okMsg())}
+ try{const [arr,cs,nt]=await Promise.all([call('getItems'),call('getCats'),call('getNote')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;if($('nbForm').hidden)note=nt;render();renderNote();cache();setSync(okMsg())}
  catch(e){setSync('讀取試算表失敗：'+(e&&e.message||e))}
 }
 
@@ -404,14 +419,6 @@ $('eCancel').addEventListener('click',()=>{editing=null;$('dlg').close()});
 $('eDel').addEventListener('click',async()=>{if(!editing)return;const id=editing.id;editing=null;$('dlg').close();lastDel=await drop(id);toast('已刪除',true)});
 $('tUndo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').hidden=true});
 
-$('exp').addEventListener('click',()=>{$('ioText').value=JSON.stringify([...items.values()],null,1)});
-$('cpy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('ioText').value);toast('已複製')}catch{$('ioText').select();toast('請手動複製（已全選）')}});
-$('imp').addEventListener('click',async()=>{
- let arr;try{arr=JSON.parse($('ioText').value)}catch{toast('內容不是有效的備份');return}
- if(!Array.isArray(arr)){toast('內容不是有效的備份');return}
- setSync('匯入中…');
- try{const n=await call('importItems',arr);await load();toast('匯入 '+n+' 部影片')}catch(e){toast('匯入失敗：'+(e&&e.message||e));setSync(okMsg())}
-});
 
 function fillCatSelect(id,val){
  const el=$(id);if(val===undefined)val=el.value;
@@ -468,12 +475,25 @@ $('catList').addEventListener('click',e=>{
 });
 $('catClose').addEventListener('click',()=>{catTarget=null;$('catDlg').close()});
 
+function renderNote(){
+ const p=$('nbText');
+ p.textContent=note||'還沒寫。按「編輯」寫下你為什麼要留這些影片、想從中得到什麼。';
+ p.classList.toggle('empty',!note);
+}
+const noteEdit=on=>{$('nbForm').hidden=!on;$('nbText').hidden=on;$('nbEdit').hidden=on;if(on){$('nbInput').value=note;$('nbInput').focus()}};
+$('nbEdit').addEventListener('click',()=>noteEdit(true));
+$('nbCancel').addEventListener('click',()=>noteEdit(false));
+$('nbSave').addEventListener('click',async()=>{
+ note=$('nbInput').value.replace(/\s+$/,'');noteEdit(false);renderNote();cache();
+ if(await run('saveNote',note,'儲存失敗，請檢查網路後重新整理'))toast('已儲存');
+});
+
 $('fill').addEventListener('click',async()=>{
  const todo=[...items.values()].filter(x=>!x.title||!x.author||(!x.thumb&&!ytId(x.url)));
  if(!todo.length){toast('所有影片都已經有標題和縮圖');return}
  const b=$('fill');b.disabled=true;let n=0,i=0;
  for(const x of todo){i++;b.textContent='補抓中 '+i+'／'+todo.length+'…';if(await enrich(x.id))n++}
- b.disabled=false;b.textContent='幫舊影片補抓標題、縮圖';toast('補上 '+n+' 部影片的資訊');
+ b.disabled=false;b.textContent='補抓標題、縮圖';toast('補上 '+n+' 部影片的資訊');
 });
 
 const setShort=v=>{$('shShort').value=v;$('shLine').href='https://line.me/R/share?text='+encodeURIComponent('Rewind me '+(v||$('shFull').value));$('shMake').hidden=!!v};
@@ -491,9 +511,11 @@ $('shCopy').addEventListener('click',()=>copy('shShort'));
 $('shCopyFull').addEventListener('click',()=>copy('shFull'));
 $('shClose').addEventListener('click',()=>$('shDlg').close());
 
-try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x));cats=JSON.parse(localStorage.getItem(LS+'.cats')||'[]')}catch{}
+try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x));cats=JSON.parse(localStorage.getItem(LS+'.cats')||'[]');note=localStorage.getItem(LS+'.note')||''}catch{}
 render();
+renderNote();
 load();
+call('getSheetUrl').then(u=>{if(/^https:\/\/docs\.google\.com\//.test(u)){$('sheetLink').href=u;$('sheetLink').hidden=false}}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
