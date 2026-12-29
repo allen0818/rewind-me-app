@@ -7,6 +7,8 @@
 ## 功能
 
 - 貼上連結（可連標題一起貼）按 Enter 即存；自動辨識 YouTube、Bilibili、Vimeo、TikTok、IG、FB、X、Twitch
+- 自動抓標題、縮圖、頻道（YouTube／Vimeo 用官方 oEmbed，其他網站讀 Open Graph 資訊；Vimeo 含片長）
+- 「分享 App」：複製網址、產生 TinyURL 短網址、一鍵傳到 LINE（網址帶 `openExternalBrowser=1`，從 LINE 點開會用手機瀏覽器）
 - 三種狀態：待看／想回顧／已看完
 - 依分類、片長（「有空多久」）篩選，搜尋、排序，隨機挑一部
 - 排定日期，到期或逾期會標示

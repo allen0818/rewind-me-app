@@ -3,7 +3,7 @@
  * 資料存在這份試算表的「videos」工作表，一部影片一列。
  */
 const SHEET = 'videos';
-const COLS = ['id', 'url', 'title', 'cat', 'tags', 'status', 'pri', 'mins', 'plan', 'note', 'created', 'updated', 'watched'];
+const COLS = ['id', 'url', 'title', 'cat', 'tags', 'status', 'pri', 'mins', 'plan', 'note', 'created', 'updated', 'watched', 'thumb', 'author'];
 const DATE_COLS = ['created', 'updated', 'watched'];
 
 function doGet() {
@@ -24,6 +24,9 @@ function sheet_() {
     sh = ss.insertSheet(SHEET);
     sh.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold');
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < COLS.length) {
+    // 舊版工作表：補上新增的欄位名稱
+    sh.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold');
   }
   return sh;
 }
@@ -111,6 +114,8 @@ function clean_(x) {
     created: +x.created || Date.now(),
     updated: Date.now(),
     watched: +x.watched || 0,
+    thumb: /^https:\/\/\S+$/i.test(x.thumb || '') ? String(x.thumb).slice(0, 1000) : '',
+    author: String(x.author || '').slice(0, 200),
   };
 }
 
@@ -138,4 +143,88 @@ function toObj_(r, tz) {
     else o[c] = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v == null ? '' : v);
   });
   return o;
+}
+
+/* ---------- 自動抓影片資訊（標題、縮圖、頻道、片長） ---------- */
+
+function getMeta(url) {
+  if (typeof url !== 'string' || !/^https:\/\/\S+$/i.test(url)) return {};
+  const host = ((url.match(/^https:\/\/([^\/?#]+)/i) || [])[1] || '').toLowerCase().replace(/^(www|m)\./, '');
+  try {
+    // YouTube 縮圖由網頁直接依影片 ID 產生（16:9 不留黑邊），這裡只取標題與頻道
+    if (/(^|\.)youtube\.com$|^youtu\.be$/.test(host)) { const o = oembed_('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url)); o.thumb = ''; return o; }
+    if (/(^|\.)vimeo\.com$/.test(host)) return oembed_('https://vimeo.com/api/oembed.json?url=' + encodeURIComponent(url));
+    return og_(url);
+  } catch (e) {
+    return {};
+  }
+}
+
+function oembed_(u) {
+  const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return {};
+  const j = JSON.parse(r.getContentText());
+  return pick_({ title: j.title, author: j.author_name, thumb: j.thumbnail_url, mins: j.duration ? Math.max(1, Math.round(j.duration / 60)) : '' });
+}
+
+function og_(u) {
+  const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RewindMe)' } });
+  if (r.getResponseCode() >= 400) return {};
+  const html = r.getContentText().slice(0, 400000);
+  const meta = p => {
+    const m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + p + '["\'][^>]*>', 'i'));
+    if (!m) return '';
+    const c = m[0].match(/content=["']([^"']*)["']/i);
+    return c ? decode_(c[1]) : '';
+  };
+  let title = meta('og:title') || meta('twitter:title');
+  if (!title) { const t = html.match(/<title[^>]*>([^<]*)<\/title>/i); title = t ? decode_(t[1]) : ''; }
+  return pick_({ title, thumb: meta('og:image') || meta('twitter:image'), author: meta('og:site_name') });
+}
+
+function decode_(s) {
+  return String(s)
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d))
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .trim();
+}
+
+function pick_(o) {
+  let thumb = String(o.thumb || '');
+  if (thumb.indexOf('//') === 0) thumb = 'https:' + thumb;
+  thumb = thumb.replace(/^http:/i, 'https:');
+  return {
+    title: String(o.title || '').slice(0, 500),
+    author: String(o.author || '').slice(0, 200),
+    thumb: /^https:\/\/\S+$/i.test(thumb) ? thumb.slice(0, 1000) : '',
+    mins: o.mins ? String(o.mins) : '',
+  };
+}
+
+/* ---------- 分享 App 連結 ---------- */
+
+// 加上 openExternalBrowser=1：從 LINE 點開時改用手機瀏覽器（LINE 內建瀏覽器常無法登入 Google）
+function appLink_() {
+  const app = ScriptApp.getService().getUrl();
+  return app + (app.indexOf('?') < 0 ? '?' : '&') + 'openExternalBrowser=1';
+}
+
+function getShareLinks() {
+  const full = appLink_();
+  const short = PropertiesService.getUserProperties().getProperty('short:' + full) || '';
+  return { full: full, short: short };
+}
+
+// 用 TinyURL 產生短網址（只在按下按鈕時呼叫），結果記住，之後不再重複產生
+function makeShortLink() {
+  const full = appLink_();
+  const props = PropertiesService.getUserProperties();
+  const saved = props.getProperty('short:' + full);
+  if (saved) return saved;
+  const r = UrlFetchApp.fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(full), { muteHttpExceptions: true });
+  const short = r.getContentText().trim();
+  if (r.getResponseCode() !== 200 || !/^https:\/\/tinyurl\.com\/\S+$/.test(short)) throw new Error('短網址服務暫時無法使用');
+  props.setProperty('short:' + full, short);
+  return short;
 }
