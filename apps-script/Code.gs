@@ -15,6 +15,7 @@ function doGet() {
 /** 第一次執行時建立工作表與標題列 */
 function setup() {
   sheet_();
+  catSheet_();
 }
 
 function sheet_() {
@@ -227,4 +228,82 @@ function makeShortLink() {
   if (r.getResponseCode() !== 200 || !/^https:\/\/tinyurl\.com\/\S+$/.test(short)) throw new Error('短網址服務暫時無法使用');
   props.setProperty('short:' + full, short);
   return short;
+}
+
+/* ---------- 分類管理（存在「categories」工作表，一個分類一列） ---------- */
+
+const CAT_SHEET = 'categories';
+const DEF_CATS = ['學習', '技術', '工作', '娛樂', '運動'];
+
+function catSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(CAT_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(CAT_SHEET);
+    sh.getRange(1, 1).setValue('name').setFontWeight('bold');
+    sh.setFrozenRows(1);
+    // 第一次：用現有影片的分類加上幾個常用分類當起點
+    const seed = [];
+    getItems().map(x => x.cat).concat(DEF_CATS).forEach(c => { if (c && seed.indexOf(c) < 0) seed.push(c); });
+    if (seed.length) sh.getRange(2, 1, seed.length, 1).setValues(seed.map(c => [txt_(c)]));
+  }
+  return sh;
+}
+
+function getCats() {
+  const sh = catSheet_();
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const out = [];
+  sh.getRange(2, 1, n - 1, 1).getValues().forEach(r => { const c = String(r[0]).trim(); if (c && out.indexOf(c) < 0) out.push(c); });
+  return out;
+}
+
+function cleanCat_(name) {
+  const c = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 30);
+  if (!c || c === '未分類') throw new Error('分類名稱不可空白或叫「未分類」');
+  return c;
+}
+
+function writeCats_(list) {
+  const sh = catSheet_();
+  const n = sh.getLastRow();
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).clearContent();
+  if (list.length) sh.getRange(2, 1, list.length, 1).setValues(list.map(c => [txt_(c)]));
+}
+
+function addCat(name) {
+  const c = cleanCat_(name);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const cats = getCats();
+    if (cats.indexOf(c) < 0) { cats.push(c); writeCats_(cats); }
+    return cats;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 改名（to 有值）或刪除（to 為空）分類；影片一併改成新名稱或「未分類」 */
+function renameCat(from, to) {
+  from = String(from || '');
+  to = to ? cleanCat_(to) : '';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const cats = [];
+    getCats().forEach(c => { const v = c === from ? to : c; if (v && cats.indexOf(v) < 0) cats.push(v); });
+    writeCats_(cats);
+    const sh = sheet_();
+    const last = sh.getLastRow();
+    if (last > 1) {
+      const rng = sh.getRange(2, COLS.indexOf('cat') + 1, last - 1, 1);
+      const vals = rng.getValues();
+      if (vals.some(r => String(r[0]) === from)) rng.setValues(vals.map(r => [txt_(String(r[0]) === from ? to : String(r[0]))]));
+    }
+    return cats;
+  } finally {
+    lock.releaseLock();
+  }
 }
