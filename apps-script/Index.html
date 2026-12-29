@@ -29,7 +29,14 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,"Noto Sans TC",sans-serif;margin:0
 .stats b{display:block;font:800 26px/1 Archivo,sans-serif;color:#fff}
 #sync{font-size:13px;color:#a3a29c;width:100%}
 #add{margin-top:18px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1fr) auto;gap:10px}
-#add input{background:#24242a;border-color:#3a3a42;color:#fff}
+#add input,#add select{background:#24242a;border-color:#3a3a42;color:#fff}
+.chips .mg{border-style:dashed;color:var(--mute)}
+#catList{display:grid;gap:8px;grid-column:1/-1;max-height:50vh;overflow:auto}
+#catList .row{display:flex;gap:8px;align-items:center}
+#catList .row input{flex:1}
+#catList .n{font-size:13px;color:var(--mute);white-space:nowrap}
+#catAdd{grid-column:1/-1;display:flex;gap:8px}
+#catAdd input{flex:1}
 #add input::placeholder{color:#8d8c86}
 #add button{min-width:96px}
 .hint{font-size:13px;color:#a3a29c;margin:8px 0 0}
@@ -45,11 +52,17 @@ main{padding-top:20px;padding-bottom:60px}
 .chips button[aria-pressed=true]{background:var(--rec);color:#fff;border-color:var(--rec)}
 .chips .lab{font-size:13px;color:var(--mute);align-self:center;margin-right:2px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin-top:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:96px minmax(0,1fr);overflow:hidden}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:150px minmax(0,1fr);overflow:hidden}
 .card.flash{outline:3px solid var(--rec)}
-.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:10px;color:#fff;font-size:12px;font-weight:700;text-decoration:none}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:8px;min-height:110px;color:#fff;font-size:12px;font-weight:700;text-decoration:none;overflow:hidden}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.has-img::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 45%,#000a)}
+.tile>span,.tile svg{position:relative;z-index:1}
+.tile .pf{align-self:flex-start;background:#0007;border-radius:6px;padding:1px 6px}
+.tile:not(.has-img) .pf{background:none;padding:0}
 .tile svg{width:34px;height:34px;align-self:center;margin:auto 0}
-.tile .mins{font:600 13px/1 Archivo,sans-serif;opacity:.9}
+.tile.has-img svg{opacity:.85}
+.tile .mins{font:600 13px/1 Archivo,sans-serif}
 .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .title{font-weight:700;font-size:17px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
 .title:hover{text-decoration:underline}
@@ -76,12 +89,58 @@ dialog .full{grid-column:1/-1}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0005;max-width:calc(100% - 32px)}
 #toast[hidden]{display:none}
 #toast button{background:transparent;color:var(--rec);border:0;font-weight:700}
-details{margin-top:36px;border-top:1px solid var(--line);padding-top:12px}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
-#io{display:grid;gap:10px}
-#io .drow{grid-column:auto}
-@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl{grid-column:1/-1}.stats{margin-left:0;width:100%}}
-@media(max-width:460px){dialog form{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:72px minmax(0,1fr)}}
+#foot{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px}
+#foot a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+#foot a[hidden]{display:none}
+#foot button{min-height:38px;font-size:14px;color:var(--mute)}
+@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl,#add button{grid-column:1/-1}.stats{margin-left:0;width:100%}}
+@media(max-width:460px){dialog form{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:112px minmax(0,1fr)}}
+#shareBtn{margin-left:auto;background:transparent;color:#fff;border-color:#3a3a42}
+.stats{margin-left:0}
+#sh p{margin:0;font-size:14px;color:var(--mute)}
+#sh .lnk{display:flex;gap:8px}
+#sh .lnk input{flex:1}
+.line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none;padding:0 16px}
+#noteBox{margin-top:36px;border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:var(--card)}
+#noteBox .nh{display:flex;align-items:center;gap:10px}
+#noteBox h2{margin:0;font:800 20px/1.2 Archivo,"Noto Sans TC",sans-serif;display:flex;align-items:center;gap:10px;flex:1}
+#noteBox h2 .dot{font-size:28px;box-shadow:none}
+#noteBox .nh button{min-height:38px;font-size:14px}
+#nbText{margin:12px 0 0;font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#nbText.blank{color:var(--mute);font-size:15px}
+#nbForm{margin-top:12px;display:grid;gap:10px}
+#nbForm[hidden]{display:none}
+#nbInput{min-height:140px;line-height:1.6}
+/* 手機：精簡列表 */
+@media(max-width:600px){
+ header{padding-top:14px;padding-bottom:16px}
+ h1{font-size:30px}
+ .stats{gap:14px}.stats b{font-size:20px}
+ #add{margin-top:12px;gap:8px}
+ .hint{display:none}
+ main{padding-top:12px}
+ .bar{gap:8px}
+ .tabs,.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+ .tabs{width:100%}
+ .tabs button,.chips button{flex:none;white-space:nowrap}
+ .tabs button{min-height:38px;padding:0 12px}
+ #q{flex:1 1 0}#sort,#pick{min-height:40px}
+ .chips{margin:10px 0 0}.chips .lab{flex:none}
+ #list{gap:10px;margin-top:12px}
+ .card{grid-template-columns:124px minmax(0,1fr);border-radius:12px}
+ .tile{min-height:0;aspect-ratio:16/9;align-self:start;margin:10px 0 10px 10px;border-radius:8px;padding:5px;font-size:11px}
+ .tile .pf{padding:0 5px;border-radius:4px}
+ .tile svg{width:24px;height:24px}
+ .tile .mins{font-size:11px}
+ .body{padding:9px 10px;gap:4px}
+ .title{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .meta{font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ .meta>span{margin-right:8px}
+ .note{font-size:13px;max-height:4.2em}
+ .acts{gap:5px;padding-top:2px}
+ .acts button{min-height:34px;font-size:13px;padding:0 9px;border-radius:8px}
+}
 @media(prefers-reduced-motion:no-preference){.card{transition:outline-color .3s}}
 </style>
 </head>
@@ -90,13 +149,14 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
  <div class="wrap">
   <div class="top">
    <h1><span class="dot"></span>Rewind me</h1>
+   <button type="button" id="shareBtn">分享 App</button>
    <div class="stats"><div><b id="nTodo">0</b>待看</div><div><b id="nMins">0</b>分鐘片量</div><div><b id="nDone">0</b>本月看完</div></div>
    <div id="sync">讀取中…</div>
   </div>
   <form id="add" autocomplete="off">
    <input id="aUrl" placeholder="貼上影片連結（可連標題一起貼）" aria-label="影片連結" inputmode="url">
-   <input id="aTitle" placeholder="標題／為什麼想看（選填）" aria-label="標題">
-   <input id="aCat" placeholder="分類" list="cats" aria-label="分類">
+   <input id="aTitle" placeholder="標題（選填）" aria-label="標題">
+   <select id="aCat" aria-label="分類"></select>
    <button class="pri" type="submit">加入</button>
   </form>
   <p class="hint">貼上後按 Enter 就存好了。片長、排定日期、筆記可之後點「編輯」補上。</p>
@@ -117,27 +177,31 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
    <button id="pick" type="button">隨機挑一部</button>
   </div>
   <div class="chips" id="cats-f"></div>
-  <div class="chips" id="len-f"></div>
   <div id="list"></div>
 
-  <details>
-   <summary>匯出／匯入（備份用）</summary>
-   <div id="io">
-    <textarea id="ioText" placeholder="按「產生備份」後複製這段文字保存；或貼上之前的備份後按「匯入」"></textarea>
-    <div class="drow"><button type="button" id="exp">產生備份</button><button type="button" id="cpy">複製</button><span class="sp"></span><button type="button" id="imp">匯入</button></div>
-       </div>
-  </details>
+  <section id="noteBox" aria-labelledby="nbH">
+   <div class="nh"><h2 id="nbH"><span class="dot"></span>給自己的話</h2><button type="button" id="nbEdit">編輯</button></div>
+   <p id="nbText"></p>
+   <div id="nbForm" hidden>
+    <textarea id="nbInput" maxlength="5000" aria-label="給自己的話" placeholder="例如：為什麼要留這些影片、想從中得到什麼、看完要做到的事…"></textarea>
+    <div class="drow"><span class="sp"></span><button type="button" id="nbCancel">取消</button><button type="button" class="pri" id="nbSave">儲存</button></div>
+   </div>
+  </section>
+
+  <footer id="foot">
+   <a id="sheetLink" href="#" target="_blank" rel="noopener" hidden>開啟試算表（資料與備份）</a>
+   <button type="button" id="fill">補抓標題、縮圖</button>
+  </footer>
  </div>
 </main>
 
-<datalist id="cats"></datalist>
 
 <dialog id="dlg">
  <form id="ed" method="dialog">
   <h2 id="edH">編輯影片</h2>
   <label class="full">連結<input id="eUrl" inputmode="url"></label>
   <label class="full">標題<input id="eTitle"></label>
-  <label>分類<input id="eCat" list="cats"></label>
+  <label>分類<select id="eCat"></select></label>
   <label>標籤（逗號分隔）<input id="eTags"></label>
   <label>狀態<select id="eStatus"><option value="todo">待看</option><option value="review">想回顧</option><option value="done">已看完</option></select></label>
   <label>優先度<select id="ePri"><option value="0">一般</option><option value="1">想快點看</option><option value="2">必看</option></select></label>
@@ -145,6 +209,26 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <label>排定哪天看<input id="ePlan" type="date"></label>
   <label class="full">筆記／重點（寫 12:34 這類時間點，可直接跳到 YouTube 該位置）<textarea id="eNote"></textarea></label>
   <div class="drow"><button type="button" class="del" id="eDel">刪除</button><span class="sp"></span><button type="button" id="eCancel">取消</button><button class="pri" type="submit">儲存</button></div>
+ </form>
+</dialog>
+
+<dialog id="catDlg">
+ <form id="catF" method="dialog">
+  <h2>管理分類</h2>
+  <div id="catAdd"><input id="catNew" placeholder="新分類名稱" maxlength="30" aria-label="新分類名稱"><button type="button" class="pri" id="catAddBtn">新增</button></div>
+  <div id="catList"></div>
+  <p class="full" style="margin:0;font-size:13px;color:var(--mute)">直接修改名稱後按 Enter 即可改名，該分類的影片會一起更新；刪除分類時，影片會變成「未分類」，不會被刪除。</p>
+  <div class="drow"><span class="sp"></span><button type="button" id="catClose">完成</button></div>
+ </form>
+</dialog>
+
+<dialog id="shDlg">
+ <form id="sh" method="dialog">
+  <h2>分享 App 連結</h2>
+  <p class="full">放在 LINE（例如 Keep 筆記或傳給自己）。點開時會用手機瀏覽器開啟，需要登入你的 Google 帳號，別人拿到也打不開。</p>
+  <label class="full">短網址<span class="lnk"><input id="shShort" readonly placeholder="尚未產生"><button type="button" id="shMake">產生</button></span></label>
+  <label class="full">完整網址<span class="lnk"><input id="shFull" readonly><button type="button" id="shCopyFull">複製</button></span></label>
+  <div class="drow"><a class="line" id="shLine" href="#" target="_blank" rel="noopener">傳到 LINE</a><button type="button" id="shCopy">複製短網址</button><span class="sp"></span><button type="button" id="shClose">關閉</button></div>
  </form>
 </dialog>
 
@@ -172,17 +256,18 @@ const PLAT=[
 const host=u=>{try{return new URL(u).hostname.replace(/^www\.|^m\./,'')}catch{return ''}};
 const plat=u=>{const h=host(u);for(const p of PLAT)if(p[1].test(h))return p;return [h||'連結',null,'#5a5a62']};
 const ytId=u=>{try{const x=new URL(u),h=x.hostname;if(/youtu\.be$/.test(h))return x.pathname.slice(1);if(/youtube\.com$/.test(h))return x.searchParams.get('v')||(x.pathname.match(/\/(shorts|live|embed)\/([\w-]+)/)||[])[2]}catch{}return null};
+const thumbOf=it=>{if(/^https:\/\/\S+$/i.test(it.thumb||''))return it.thumb;const id=ytId(it.url);return id&&/^[\w-]{6,20}$/.test(id)?'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg':''};
 const normUrl=s=>{s=(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return s.replace(/^http:/i,'https:')};
 
 const TABS=[['todo','待看'],['review','想回顧'],['done','已看完'],['all','全部']];
-const LENS=[['any','不限長度'],['s','10 分內'],['m','30 分內'],['l','30 分以上']];
-const DEF_CATS=['學習','技術','工作','娛樂','料理','運動','音樂'];
 
-let items=new Map(), view='todo', cat='', len='any', db=null, col=null, base='', lastDel=null, editing=null, tTimer=0;
+let items=new Map(), cats=[], note='', view='todo', cat='', db=null, col=null, base='', lastDel=null, editing=null, tTimer=0;
 try{const v=JSON.parse(localStorage.getItem('remindme.view')||'{}');if(v.view)view=v.view;if(v.sort)$('sort').value=v.sort}catch{}
 
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]))}catch{}};
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]));localStorage.setItem(LS+'.cats',JSON.stringify(cats));localStorage.setItem(LS+'.note',note)}catch{}};
+// 管理的分類＋影片上出現但不在清單裡的分類（例如匯入的）
+const allCats=()=>{const out=[...cats];for(const x of items.values())if(x.cat&&!out.includes(x.cat))out.push(x.cat);return out};
 const setSync=t=>$('sync').textContent=t;
 const okMsg=()=>'已存到你的 Google 試算表 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' 更新';
 let pending=0;
@@ -191,8 +276,19 @@ const put=async it=>{it.updated=Date.now();items.set(it.id,it);render();cache();
 const drop=async id=>{const it=items.get(id);items.delete(id);render();cache();await run('deleteItem',id,'刪除失敗，請重新整理');return it};
 async function load(){
  if(pending)return;
- try{const arr=await call('getItems');if(pending)return;items=new Map(arr.map(x=>[x.id,x]));render();cache();setSync(okMsg())}
+ try{const [arr,cs,nt]=await Promise.all([call('getItems'),call('getCats'),call('getNote')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;if($('nbForm').hidden)note=nt;render();renderNote();cache();setSync(okMsg())}
  catch(e){setSync('讀取試算表失敗：'+(e&&e.message||e))}
+}
+
+// 抓標題／縮圖／頻道／片長，只補空白的欄位；等第一次存檔完成後再存，避免舊資料蓋掉新資料
+async function enrich(id,saved){
+ const meta=call('getMeta',items.get(id)?.url||'').catch(()=>({}));
+ await saved;const m=await meta;
+ const cur=items.get(id);if(!cur||!m)return false;
+ const n={...cur};let ch=false;
+ for(const k of['title','thumb','author','mins'])if(m[k]&&!cur[k]){n[k]=String(m[k]);ch=true}
+ if(ch)await put(n);
+ return ch;
 }
 
 function toast(msg,undo){$('tMsg').textContent=msg;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,undo?7000:3500)}
@@ -203,13 +299,11 @@ function noteHtml(it){
  return s;
 }
 
-function lenOk(it){const m=+it.mins||0;return len==='any'||(len==='s'&&m>0&&m<=10)||(len==='m'&&m>0&&m<=30)||(len==='l'&&m>30)}
 function matches(it){
  if(view!=='all'&&it.status!==view)return false;
  if(cat&&(it.cat||'未分類')!==cat)return false;
- if(!lenOk(it))return false;
  const q=$('q').value.trim().toLowerCase();
- if(q&&!(it.title+' '+it.note+' '+(it.tags||[]).join(' ')+' '+it.cat+' '+it.url).toLowerCase().includes(q))return false;
+ if(q&&!(it.title+' '+it.note+' '+(it.tags||[]).join(' ')+' '+it.cat+' '+(it.author||'')+' '+it.url).toLowerCase().includes(q))return false;
  return true;
 }
 function sorted(arr){
@@ -225,12 +319,12 @@ const PLAY='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" 
 function card(it){
  const p=plat(it.url),t=today(),late=it.status==='todo'&&it.plan&&it.plan<=t;
  const tags=(it.tags||[]).map(x=>'#'+esc(x)).join(' ');
- const href=esc(it.url);
+ const href=esc(it.url),th=thumbOf(it);
  return `<article class="card" id="c-${esc(it.id)}">
- <a class="tile" href="${href}" target="_blank" rel="noopener" style="background:${p[2]};color:${p[2]}" aria-label="開啟影片"><span style="color:#fff">${esc(p[0])}</span>${PLAY}<span class="mins" style="color:#fff">${it.mins?esc(it.mins)+' 分':''}</span></a>
+ <a class="tile${th?' has-img':''}" href="${href}" target="_blank" rel="noopener" style="background:${p[2]};color:${p[2]}" aria-label="開啟影片">${th?`<img src="${esc(th)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-img');this.remove()">`:''}<span class="pf" style="color:#fff">${esc(p[0])}</span>${PLAY}<span class="mins" style="color:#fff">${it.mins?esc(it.mins)+' 分':''}</span></a>
  <div class="body">
   <a class="title" href="${href}" target="_blank" rel="noopener">${esc(it.title||it.url)}</a>
-  <div class="meta"><span class="c">${esc(it.cat||'未分類')}</span>${it.pri?`<span class="stars" title="優先度">${'●'.repeat(it.pri)}</span>`:''}${tags?`<span>${tags}</span>`:''}${it.plan?`<span class="${late?'due':''}">${late?(it.plan<t?'逾期 ':'今天 '):'排定 '}${esc(it.plan.slice(5).replace('-','/'))}</span>`:''}<span>${it.status==='done'&&it.watched?'看完於 '+new Date(it.watched).toLocaleDateString('zh-TW'):'加入於 '+new Date(it.created).toLocaleDateString('zh-TW')}</span></div>
+  <div class="meta"><span class="c">${esc(it.cat||'未分類')}</span>${it.author?`<span>${esc(it.author)}</span>`:''}${it.pri?`<span class="stars" title="優先度">${'●'.repeat(it.pri)}</span>`:''}${tags?`<span>${tags}</span>`:''}${it.plan?`<span class="${late?'due':''}">${late?(it.plan<t?'逾期 ':'今天 '):'排定 '}${esc(it.plan.slice(5).replace('-','/'))}</span>`:''}<span>${it.status==='done'&&it.watched?'看完於 '+new Date(it.watched).toLocaleDateString('zh-TW'):'加入於 '+new Date(it.created).toLocaleDateString('zh-TW')}</span></div>
   ${it.note?`<div class="note">${noteHtml(it)}</div>`:''}
   <div class="acts">
    ${it.status!=='done'?`<button type="button" data-a="done" data-id="${esc(it.id)}">看完了</button>`:`<button type="button" data-a="todo" data-id="${esc(it.id)}">再看一次</button>`}
@@ -247,11 +341,11 @@ function render(){
  const all=[...items.values()];
  const cnt=s=>s==='all'?all.length:all.filter(x=>x.status===s).length;
  $('tabs').innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${view===k}">${l}<span>${cnt(k)}</span></button>`).join('');
- const cats=[...new Set(all.map(x=>x.cat||'未分類'))].sort();
- if(cat&&!cats.includes(cat))cat='';
- $('cats-f').innerHTML='<span class="lab">分類</span>'+['',...cats].map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${cat===c}">${c?esc(c):'全部'}</button>`).join('');
- $('len-f').innerHTML='<span class="lab">有空多久</span>'+LENS.map(([k,l])=>`<button type="button" data-len="${k}" aria-pressed="${len===k}">${l}</button>`).join('');
- $('cats').innerHTML=[...new Set([...cats.filter(c=>c!=='未分類'),...DEF_CATS])].map(c=>`<option value="${esc(c)}">`).join('');
+ const shown=[...allCats(),...(all.some(x=>!x.cat)?['未分類']:[])];
+ if(cat&&!shown.includes(cat))cat='';
+ const n=c=>all.filter(x=>(x.cat||'未分類')===c).length;
+ $('cats-f').innerHTML='<span class="lab">分類</span>'+['',...shown].map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${cat===c}">${c?esc(c)+' <small>'+n(c)+'</small>':'全部'}</button>`).join('')+'<button type="button" class="mg" id="catMgBtn">管理分類</button>';
+ fillCatSelect('aCat');
  const list=sorted(all.filter(matches));
  const e=EMPTY[view];
  $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${EMPTY_SVG}<b>${all.length&&view!=='all'&&cnt(view)?'沒有符合條件的影片':e[0]}</b>${all.length&&cnt(view)?'試著清掉搜尋或分類篩選。':e[1]}</div>`;
@@ -273,21 +367,20 @@ $('add').addEventListener('submit',e=>{
  if(!url||!host(url)){toast('請貼上影片連結');$('aUrl').focus();return}
  const dup=[...items.values()].find(x=>x.url===url);
  if(dup){toast('這部已經在片單裡了');flash(dup.id);return}
- const it={id:uid(),url,title:title||'',cat:$('aCat').value.trim(),tags:[],status:'todo',pri:0,mins:'',plan:'',note:'',created:Date.now(),watched:0};
+ const it={id:uid(),url,title:title||'',cat:$('aCat').value.trim(),tags:[],status:'todo',pri:0,mins:'',plan:'',note:'',created:Date.now(),watched:0,thumb:'',author:''};
  if(view!=='todo'&&view!=='all')view='todo';
- put(it);
+ enrich(it.id,put(it));
  $('aUrl').value='';$('aTitle').value='';$('aUrl').focus();
  toast('已加入片單');
 });
 $('aUrl').addEventListener('paste',()=>setTimeout(()=>{if($('aUrl').value.trim()&&!$('aTitle').value)$('aTitle').focus()},0));
 
-function flash(id){view=items.get(id)?.status||view;cat='';len='any';$('q').value='';render();const el=$('c-'+id);if(!el)return;el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}
+function flash(id){view=items.get(id)?.status||view;cat='';$('q').value='';render();const el=$('c-'+id);if(!el)return;el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){view=b.dataset.tab;render()}
  else if(b.dataset.cat!==undefined){cat=b.dataset.cat;render()}
- else if(b.dataset.len){len=b.dataset.len;render()}
  else if(b.dataset.a){
   const it=items.get(b.dataset.id);if(!it)return;
   if(b.dataset.a==='edit')return openEd(it);
@@ -300,7 +393,7 @@ document.addEventListener('click',e=>{
 $('q').addEventListener('input',render);
 $('sort').addEventListener('change',render);
 $('pick').addEventListener('click',()=>{
- const pool=[...items.values()].filter(x=>x.status==='todo'&&(!cat||(x.cat||'未分類')===cat)&&lenOk(x));
+ const pool=[...items.values()].filter(x=>x.status==='todo'&&(!cat||(x.cat||'未分類')===cat));
  if(!pool.length){toast('待看裡沒有符合條件的影片');return}
  view='todo';flash(pool[Math.floor(Math.random()*pool.length)].id);
 });
@@ -308,7 +401,7 @@ $('pick').addEventListener('click',()=>{
 function openEd(it){
  editing=it;
  $('edH').textContent='編輯影片';
- $('eUrl').value=it.url;$('eTitle').value=it.title;$('eCat').value=it.cat||'';$('eTags').value=(it.tags||[]).join(', ');
+ $('eUrl').value=it.url;$('eTitle').value=it.title;fillCatSelect('eCat',it.cat||'');$('eTags').value=(it.tags||[]).join(', ');
  $('eStatus').value=it.status;$('ePri').value=it.pri||0;$('eMins').value=it.mins||'';$('ePlan').value=it.plan||'';$('eNote').value=it.note||'';
  $('dlg').showModal();
 }
@@ -326,18 +419,103 @@ $('eCancel').addEventListener('click',()=>{editing=null;$('dlg').close()});
 $('eDel').addEventListener('click',async()=>{if(!editing)return;const id=editing.id;editing=null;$('dlg').close();lastDel=await drop(id);toast('已刪除',true)});
 $('tUndo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').hidden=true});
 
-$('exp').addEventListener('click',()=>{$('ioText').value=JSON.stringify([...items.values()],null,1)});
-$('cpy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('ioText').value);toast('已複製')}catch{$('ioText').select();toast('請手動複製（已全選）')}});
-$('imp').addEventListener('click',async()=>{
- let arr;try{arr=JSON.parse($('ioText').value)}catch{toast('內容不是有效的備份');return}
- if(!Array.isArray(arr)){toast('內容不是有效的備份');return}
- setSync('匯入中…');
- try{const n=await call('importItems',arr);await load();toast('匯入 '+n+' 部影片')}catch(e){toast('匯入失敗：'+(e&&e.message||e));setSync(okMsg())}
+
+function fillCatSelect(id,val){
+ const el=$(id);if(val===undefined)val=el.value;
+ const list=allCats();if(val&&!list.includes(val))list.push(val);
+ el.innerHTML='<option value="">未分類</option>'+list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__new">＋ 新增分類…</option>';
+ el.value=val||'';el.dataset.prev=el.value;
+}
+let catTarget=null;
+for(const id of['aCat','eCat'])$(id).addEventListener('change',e=>{
+ const el=e.target;
+ if(el.value==='__new'){el.value=el.dataset.prev||'';catTarget=id;openCats(true)}else el.dataset.prev=el.value;
+});
+function renderCats(){
+ const all=[...items.values()];
+ $('catList').innerHTML=allCats().map(c=>{const n=all.filter(x=>x.cat===c).length;return `<div class="row"><input value="${esc(c)}" data-old="${esc(c)}" maxlength="30" aria-label="分類名稱"><span class="n">${n} 部</span><button type="button" class="del" data-del="${esc(c)}" data-n="${n}">刪除</button></div>`}).join('')||'<p style="margin:0;color:var(--mute)">還沒有分類，在上面新增一個吧。</p>';
+}
+function openCats(focusNew){renderCats();if(!$('catDlg').open)$('catDlg').showModal();if(focusNew)$('catNew').focus()}
+document.addEventListener('click',e=>{if(e.target.id==='catMgBtn'){catTarget=null;openCats(false)}});
+async function catCall(fn,...a){
+ try{cats=await call(fn,...a);cache();return true}catch(e){toast((e&&e.message)||'分類更新失敗');return false}
+}
+async function addCatUI(){
+ const name=$('catNew').value.replace(/\s+/g,' ').trim();if(!name)return;
+ if(allCats().includes(name)){toast('已經有這個分類');return}
+ if(await catCall('addCat',name)){
+  $('catNew').value='';render();renderCats();toast('已新增「'+name+'」');
+  if(catTarget){fillCatSelect(catTarget,name);catTarget=null;$('catDlg').close()}
+ }
+}
+$('catAddBtn').addEventListener('click',addCatUI);
+$('catNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCatUI()}});
+async function renameUI(from,to){
+ setSync('更新分類中…');
+ if(await catCall('renameCat',from,to)){
+  for(const [k,x] of items)if(x.cat===from)items.set(k,{...x,cat:to});
+  if(cat===from)cat=to;
+  for(const id of['aCat','eCat'])if($(id).value===from)fillCatSelect(id,to);
+  render();renderCats();cache();toast(to?'已改名為「'+to+'」':'已刪除「'+from+'」');
+ }
+ setSync(okMsg());
+}
+$('catList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.old!==undefined){e.preventDefault();e.target.blur()}});
+$('catList').addEventListener('change',e=>{
+ const el=e.target,from=el.dataset.old,to=el.value.replace(/\s+/g,' ').trim();
+ if(from===undefined||to===from)return;
+ if(!to||to==='未分類'){el.value=from;toast('名稱不可空白或叫「未分類」');return}
+ if(allCats().includes(to)){el.value=from;toast('已經有「'+to+'」這個分類');return}
+ renameUI(from,to);
+});
+$('catList').addEventListener('click',e=>{
+ const b=e.target.closest('[data-del]');if(!b)return;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent=+b.dataset.n?'確定？'+b.dataset.n+' 部變未分類':'確定刪除？';return}
+ renameUI(b.dataset.del,'');
+});
+$('catClose').addEventListener('click',()=>{catTarget=null;$('catDlg').close()});
+
+function renderNote(){
+ const p=$('nbText');
+ p.textContent=note||'還沒寫。按「編輯」寫下你為什麼要留這些影片、想從中得到什麼。';
+ p.classList.toggle('blank',!note);
+}
+const noteEdit=on=>{$('nbForm').hidden=!on;$('nbText').hidden=on;$('nbEdit').hidden=on;if(on){$('nbInput').value=note;$('nbInput').focus()}};
+$('nbEdit').addEventListener('click',()=>noteEdit(true));
+$('nbCancel').addEventListener('click',()=>noteEdit(false));
+$('nbSave').addEventListener('click',async()=>{
+ note=$('nbInput').value.replace(/\s+$/,'');noteEdit(false);renderNote();cache();
+ if(await run('saveNote',note,'儲存失敗，請檢查網路後重新整理'))toast('已儲存');
 });
 
-try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x))}catch{}
+$('fill').addEventListener('click',async()=>{
+ const todo=[...items.values()].filter(x=>!x.title||!x.author||(!x.thumb&&!ytId(x.url)));
+ if(!todo.length){toast('所有影片都已經有標題和縮圖');return}
+ const b=$('fill');b.disabled=true;let n=0,i=0;
+ for(const x of todo){i++;b.textContent='補抓中 '+i+'／'+todo.length+'…';if(await enrich(x.id))n++}
+ b.disabled=false;b.textContent='補抓標題、縮圖';toast('補上 '+n+' 部影片的資訊');
+});
+
+const setShort=v=>{$('shShort').value=v;$('shLine').href='https://line.me/R/share?text='+encodeURIComponent('Rewind me '+(v||$('shFull').value));$('shMake').hidden=!!v};
+$('shareBtn').addEventListener('click',async()=>{
+ $('shDlg').showModal();
+ try{const l=await call('getShareLinks');$('shFull').value=l.full;setShort(l.short)}catch(e){toast('取得網址失敗')}
+});
+$('shMake').addEventListener('click',async()=>{
+ const b=$('shMake');b.disabled=true;b.textContent='產生中…';
+ try{setShort(await call('makeShortLink'))}catch(e){toast((e&&e.message)||'短網址產生失敗，可改用完整網址')}
+ b.disabled=false;b.textContent='產生';
+});
+const copy=async id=>{const el=$(id);if(!el.value){toast('還沒有網址');return}try{await navigator.clipboard.writeText(el.value);toast('已複製')}catch{el.select();toast('請手動複製（已全選）')}};
+$('shCopy').addEventListener('click',()=>copy('shShort'));
+$('shCopyFull').addEventListener('click',()=>copy('shFull'));
+$('shClose').addEventListener('click',()=>$('shDlg').close());
+
+try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x));cats=JSON.parse(localStorage.getItem(LS+'.cats')||'[]');note=localStorage.getItem(LS+'.note')||''}catch{}
 render();
+renderNote();
 load();
+call('getSheetUrl').then(u=>{if(/^https:\/\/docs\.google\.com\//.test(u)){$('sheetLink').href=u;$('sheetLink').hidden=false}}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>

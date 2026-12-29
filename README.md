@@ -7,11 +7,15 @@
 ## 功能
 
 - 貼上連結（可連標題一起貼）按 Enter 即存；自動辨識 YouTube、Bilibili、Vimeo、TikTok、IG、FB、X、Twitch
+- 自動抓標題、縮圖、頻道（YouTube／Vimeo 用官方 oEmbed，其他網站讀 Open Graph 資訊；Vimeo 含片長）
+- 「分享 App」：複製網址、產生 TinyURL 短網址、一鍵傳到 LINE（網址帶 `openExternalBrowser=1`，從 LINE 點開會用手機瀏覽器）
 - 三種狀態：待看／想回顧／已看完
-- 依分類、片長（「有空多久」）篩選，搜尋、排序，隨機挑一部
+- 依分類篩選，搜尋、排序，隨機挑一部
+- 分類管理：新增、改名（影片一起改）、刪除（影片變未分類）；清單存在 `categories` 工作表
 - 排定日期，到期或逾期會標示
 - 筆記中寫 `12:34` 會變成跳到 YouTube 該時間點的連結
-- 匯出／匯入 JSON 備份
+- 「給自己的話」：頁面下方一段可隨時編輯的文字，存在 `settings` 工作表
+- 頁尾可直接開啟試算表（資料本身就在試算表，備份用「檔案 → 下載」）
 
 ## 檔案
 
@@ -37,5 +41,7 @@
 
 ## 資料格式
 
-`videos` 工作表欄位：`id, url, title, cat, tags, status, pri, mins, plan, note, created, updated, watched`。
+`videos` 工作表欄位：`id, url, title, cat, tags, status, pri, mins, plan, note, created, updated, watched, thumb, author`。
+`categories` 工作表：A 欄一列一個分類名稱。
+`settings` 工作表：A 欄 key、B 欄 value（`note` = 給自己的話）。
 可直接在試算表編輯，但請勿更動 `id` 欄。
