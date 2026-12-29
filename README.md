@@ -1,0 +1,41 @@
+# Rewind me
+
+影片「稍後看」片單：看到想之後找時間看、或看完想回顧的影片，貼上連結就存好，可以分類、加標籤、排定日期、寫帶時間點的筆記。
+
+以 **Google Apps Script** 架成網頁，資料存在你自己 Google Drive 裡的一份試算表（一部影片一列），不依賴其他服務。
+
+## 功能
+
+- 貼上連結（可連標題一起貼）按 Enter 即存；自動辨識 YouTube、Bilibili、Vimeo、TikTok、IG、FB、X、Twitch
+- 三種狀態：待看／想回顧／已看完
+- 依分類、片長（「有空多久」）篩選，搜尋、排序，隨機挑一部
+- 排定日期，到期或逾期會標示
+- 筆記中寫 `12:34` 會變成跳到 YouTube 該時間點的連結
+- 匯出／匯入 JSON 備份
+
+## 檔案
+
+| 路徑 | 說明 |
+|---|---|
+| `apps-script/Code.gs` | 伺服器端：讀寫試算表的 `videos` 工作表 |
+| `apps-script/Index.html` | 網頁介面 |
+| `legacy/claude-artifact/index.html` | 早期在 claude.ai artifact 上的版本（已不使用，留作紀錄） |
+
+## 安裝
+
+1. 建立一份 Google 試算表（網址列輸入 `sheets.new`），命名為「Rewind me」。
+2. 選單「擴充功能」→「Apps Script」。
+3. 把 `程式碼.gs` 內容換成 `apps-script/Code.gs`。
+4. 左側「檔案」旁 ＋ →「HTML」，命名 `Index`，內容換成 `apps-script/Index.html`。
+5. 存檔；函式選單選 `setup` →「執行」，依提示授權（「進階」→「前往…（不安全）」→「允許」，這是自己寫的程式未經 Google 審核的正常提示）。
+6. 「部署」→「新增部署作業」→ 類型「網頁應用程式」；執行身分「我」，存取權「只有我自己」→ 部署。
+7. 打開結尾為 `/exec` 的網址即可使用；手機可「加到主畫面」。
+
+## 更新程式
+
+修改 `apps-script/` 下的檔案後，貼回 Apps Script 編輯器，再到「部署」→「管理部署作業」→ 編輯（鉛筆）→ 版本選「新版本」→ 部署。網址不變。
+
+## 資料格式
+
+`videos` 工作表欄位：`id, url, title, cat, tags, status, pri, mins, plan, note, created, updated, watched`。
+可直接在試算表編輯，但請勿更動 `id` 欄。

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind me</title>
+<meta name="claude:search" content="Rewind me is a personal watch-later list for videos from YouTube, Bilibili, Vimeo and other sites. Paste a link to save it with a category, tags, length, priority and a planned date, then filter, search, pick a random video and mark it watched or worth rewatching. Notes with timestamps jump back into the video. Looks like a dark film-reel queue with red record-button accents, similar to a read-it-later or Pocket-style list for videos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#121214);--card:light-dark(#fff,#1c1c20);--ink:light-dark(#141414,#f1f0ec);--mute:light-dark(#62625e,#a3a29c);--line:light-dark(#e2e0da,#2e2e34);--rec:#ff3b1f;--rec-ink:#fff;--band:#16161a;--band-ink:#f1f0ec;--soft:light-dark(#fff0ec,#2a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--rec);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 12px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.pri{background:var(--rec);color:var(--rec-ink);border-color:var(--rec);font-weight:700}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--band-ink);padding-top:22px;padding-bottom:26px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,"Noto Sans TC",sans-serif;margin:0;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+.dot{width:.5em;height:.5em;border-radius:50%;background:var(--rec);box-shadow:0 0 0 6px #ff3b1f33;flex:none}
+.stats{margin-left:auto;display:flex;gap:18px;color:#c9c8c2;font-size:14px}
+.stats b{display:block;font:800 26px/1 Archivo,sans-serif;color:#fff}
+#sync{font-size:13px;color:#a3a29c;width:100%}
+#add{margin-top:18px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1fr) auto;gap:10px}
+#add input{background:#24242a;border-color:#3a3a42;color:#fff}
+#add input::placeholder{color:#8d8c86}
+#add button{min-width:96px}
+.hint{font-size:13px;color:#a3a29c;margin:8px 0 0}
+main{padding-top:20px;padding-bottom:60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs span{font-size:13px;opacity:.7;margin-left:4px}
+#q{flex:1 1 200px;width:auto}
+#sort{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+.chips button{min-height:36px;border-radius:999px;font-size:14px;padding:0 12px}
+.chips button[aria-pressed=true]{background:var(--rec);color:#fff;border-color:var(--rec)}
+.chips .lab{font-size:13px;color:var(--mute);align-self:center;margin-right:2px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:96px minmax(0,1fr);overflow:hidden}
+.card.flash{outline:3px solid var(--rec)}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:10px;color:#fff;font-size:12px;font-weight:700;text-decoration:none}
+.tile svg{width:34px;height:34px;align-self:center;margin:auto 0}
+.tile .mins{font:600 13px/1 Archivo,sans-serif;opacity:.9}
+.body{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.title{font-weight:700;font-size:17px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+.title:hover{text-decoration:underline}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.meta .c{color:var(--ink);font-weight:500}
+.due{color:var(--rec);font-weight:700}
+.note{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);background:var(--bg);border-radius:8px;padding:6px 8px;max-height:7.5em;overflow:auto}
+.note a{color:var(--rec);font-weight:700}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.acts button{min-height:38px;font-size:14px;padding:0 10px}
+.stars{color:var(--rec);letter-spacing:1px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--mute)}
+.empty svg{width:120px;height:auto;margin-bottom:8px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog form{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+dialog h2{grid-column:1/-1;margin:0;font:800 24px/1.1 Archivo,"Noto Sans TC",sans-serif}
+dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+dialog .full{grid-column:1/-1}
+.drow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.drow .sp{flex:1}
+.del{color:var(--rec);border-color:var(--rec)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0005;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:var(--rec);border:0;font-weight:700}
+details{margin-top:36px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+#io{display:grid;gap:10px}
+#io .drow{grid-column:auto}
+#inst[hidden]{display:none}
+@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl{grid-column:1/-1}.stats{margin-left:0;width:100%}}
+@media(max-width:460px){dialog form{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:72px minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.card{transition:outline-color .3s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <h1><span class="dot"></span>Rewind me</h1>
+   <div class="stats"><div><b id="nTodo">0</b>待看</div><div><b id="nMins">0</b>分鐘片量</div><div><b id="nDone">0</b>本月看完</div></div>
+   <div id="sync">連線中…</div>
+  </div>
+  <form id="add" autocomplete="off">
+   <input id="aUrl" placeholder="貼上影片連結（可連標題一起貼）" aria-label="影片連結" inputmode="url">
+   <input id="aTitle" placeholder="標題／為什麼想看（選填）" aria-label="標題">
+   <input id="aCat" placeholder="分類" list="cats" aria-label="分類">
+   <button class="pri" type="submit">加入</button>
+  </form>
+  <p class="hint">貼上後按 Enter 就存好了。片長、排定日期、筆記可之後點「編輯」補上。</p>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <div class="bar">
+   <div class="tabs" id="tabs"></div>
+   <input id="q" type="search" placeholder="搜尋標題、筆記、標籤" aria-label="搜尋">
+   <select id="sort" aria-label="排序">
+    <option value="new">最新加入</option>
+    <option value="pri">優先度高先</option>
+    <option value="plan">排定日期近先</option>
+    <option value="short">片長短先</option>
+   </select>
+   <button id="pick" type="button">隨機挑一部</button>
+  </div>
+  <div class="chips" id="cats-f"></div>
+  <div class="chips" id="len-f"></div>
+  <div id="list"></div>
+
+  <details>
+   <summary>匯出／匯入（備份用）</summary>
+   <div id="io">
+    <textarea id="ioText" placeholder="按「產生備份」後複製這段文字保存；或貼上之前的備份後按「匯入」"></textarea>
+    <div class="drow"><button type="button" id="exp">產生備份</button><button type="button" id="cpy">複製</button><span class="sp"></span><button type="button" id="imp">匯入</button></div>
+    <button type="button" id="inst" hidden>安裝成桌面 App</button>
+   </div>
+  </details>
+ </div>
+</main>
+
+<datalist id="cats"></datalist>
+
+<dialog id="dlg">
+ <form id="ed" method="dialog">
+  <h2 id="edH">編輯影片</h2>
+  <label class="full">連結<input id="eUrl" inputmode="url"></label>
+  <label class="full">標題<input id="eTitle"></label>
+  <label>分類<input id="eCat" list="cats"></label>
+  <label>標籤（逗號分隔）<input id="eTags"></label>
+  <label>狀態<select id="eStatus"><option value="todo">待看</option><option value="review">想回顧</option><option value="done">已看完</option></select></label>
+  <label>優先度<select id="ePri"><option value="0">一般</option><option value="1">想快點看</option><option value="2">必看</option></select></label>
+  <label>片長（分鐘）<input id="eMins" type="number" min="0" inputmode="numeric"></label>
+  <label>排定哪天看<input id="ePlan" type="date"></label>
+  <label class="full">筆記／重點（寫 12:34 這類時間點，可直接跳到 YouTube 該位置）<textarea id="eNote"></textarea></label>
+  <div class="drow"><button type="button" class="del" id="eDel">刪除</button><span class="sp"></span><button type="button" id="eCancel">取消</button><button class="pri" type="submit">儲存</button></div>
+ </form>
+</dialog>
+
+<div id="toast" hidden role="status"><span id="tMsg"></span><button type="button" id="tUndo">復原</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const LS='remindme.videos.v1';
+
+const PLAT=[
+ ['YouTube',/(^|\.)youtube\.com$|(^|\.)youtu\.be$/,'#e8202a'],
+ ['Bilibili',/(^|\.)bilibili\.com$|(^|\.)b23\.tv$/,'#0094c8'],
+ ['Vimeo',/(^|\.)vimeo\.com$/,'#1a8fc9'],
+ ['TikTok',/(^|\.)tiktok\.com$|(^|\.)douyin\.com$/,'#202024'],
+ ['Instagram',/(^|\.)instagram\.com$/,'#c13584'],
+ ['Facebook',/(^|\.)facebook\.com$|(^|\.)fb\.watch$/,'#1877f2'],
+ ['X',/(^|\.)x\.com$|(^|\.)twitter\.com$/,'#202024'],
+ ['Twitch',/(^|\.)twitch\.tv$/,'#7a3ff2'],
+ ['Podcast',/(^|\.)spotify\.com$|podcasts\.apple\.com$/,'#1a9e55'],
+];
+const host=u=>{try{return new URL(u).hostname.replace(/^www\.|^m\./,'')}catch{return ''}};
+const plat=u=>{const h=host(u);for(const p of PLAT)if(p[1].test(h))return p;return [h||'連結',null,'#5a5a62']};
+const ytId=u=>{try{const x=new URL(u),h=x.hostname;if(/youtu\.be$/.test(h))return x.pathname.slice(1);if(/youtube\.com$/.test(h))return x.searchParams.get('v')||(x.pathname.match(/\/(shorts|live|embed)\/([\w-]+)/)||[])[2]}catch{}return null};
+const normUrl=s=>{s=(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return s.replace(/^http:/i,'https:')};
+
+const TABS=[['todo','待看'],['review','想回顧'],['done','已看完'],['all','全部']];
+const LENS=[['any','不限長度'],['s','10 分內'],['m','30 分內'],['l','30 分以上']];
+const DEF_CATS=['學習','技術','工作','娛樂','料理','運動','音樂'];
+
+let items=new Map(), view='todo', cat='', len='any', db=null, col=null, base='', lastDel=null, editing=null, tTimer=0;
+try{const v=JSON.parse(localStorage.getItem('remindme.view')||'{}');if(v.view)view=v.view;if(v.sort)$('sort').value=v.sort}catch{}
+
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]))}catch{}};
+const put=async it=>{it.updated=Date.now();items.set(it.id,it);render();
+ if(db){try{await db.doc(base+'/'+it.id).set(it)}catch(e){toast('儲存失敗：'+(e.message||e))}}else saveLocal()};
+const drop=async id=>{const it=items.get(id);items.delete(id);render();
+ if(db){try{await db.doc(base+'/'+id).delete()}catch(e){toast('刪除失敗')}}else saveLocal();return it};
+
+function toast(msg,undo){$('tMsg').textContent=msg;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,undo?7000:3500)}
+
+function noteHtml(it){
+ const id=ytId(it.url);let s=esc(it.note);
+ if(id)s=s.replace(/\b(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\b/g,(m,h,mi,se)=>{const t=(+h||0)*3600+ +mi*60+ +se;return '<a href="https://www.youtube.com/watch?v='+encodeURIComponent(id)+'&amp;t='+t+'s" target="_blank" rel="noopener">'+m+'</a>'});
+ return s;
+}
+
+function lenOk(it){const m=+it.mins||0;return len==='any'||(len==='s'&&m>0&&m<=10)||(len==='m'&&m>0&&m<=30)||(len==='l'&&m>30)}
+function matches(it){
+ if(view!=='all'&&it.status!==view)return false;
+ if(cat&&(it.cat||'未分類')!==cat)return false;
+ if(!lenOk(it))return false;
+ const q=$('q').value.trim().toLowerCase();
+ if(q&&!(it.title+' '+it.note+' '+(it.tags||[]).join(' ')+' '+it.cat+' '+it.url).toLowerCase().includes(q))return false;
+ return true;
+}
+function sorted(arr){
+ const s=$('sort').value;
+ return arr.sort((a,b)=>s==='pri'?(b.pri-a.pri)||(b.created-a.created)
+  :s==='plan'?((a.plan||'9999')<(b.plan||'9999')?-1:(a.plan||'9999')>(b.plan||'9999')?1:b.created-a.created)
+  :s==='short'?((+a.mins||9999)-(+b.mins||9999))
+  :b.created-a.created);
+}
+
+const PLAY='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ffffff2e"/><circle cx="17" cy="17" r="12.5" fill="#fff"/><path d="M14 11.5v11l9-5.5z" fill="currentColor"/></svg>';
+
+function card(it){
+ const p=plat(it.url),t=today(),late=it.status==='todo'&&it.plan&&it.plan<=t;
+ const tags=(it.tags||[]).map(x=>'#'+esc(x)).join(' ');
+ const href=esc(it.url);
+ return `<article class="card" id="c-${esc(it.id)}">
+ <a class="tile" href="${href}" target="_blank" rel="noopener" style="background:${p[2]};color:${p[2]}" aria-label="開啟影片"><span style="color:#fff">${esc(p[0])}</span>${PLAY}<span class="mins" style="color:#fff">${it.mins?esc(it.mins)+' 分':''}</span></a>
+ <div class="body">
+  <a class="title" href="${href}" target="_blank" rel="noopener">${esc(it.title||it.url)}</a>
+  <div class="meta"><span class="c">${esc(it.cat||'未分類')}</span>${it.pri?`<span class="stars" title="優先度">${'●'.repeat(it.pri)}</span>`:''}${tags?`<span>${tags}</span>`:''}${it.plan?`<span class="${late?'due':''}">${late?(it.plan<t?'逾期 ':'今天 '):'排定 '}${esc(it.plan.slice(5).replace('-','/'))}</span>`:''}<span>${it.status==='done'&&it.watched?'看完於 '+new Date(it.watched).toLocaleDateString('zh-TW'):'加入於 '+new Date(it.created).toLocaleDateString('zh-TW')}</span></div>
+  ${it.note?`<div class="note">${noteHtml(it)}</div>`:''}
+  <div class="acts">
+   ${it.status!=='done'?`<button type="button" data-a="done" data-id="${esc(it.id)}">看完了</button>`:`<button type="button" data-a="todo" data-id="${esc(it.id)}">再看一次</button>`}
+   ${it.status!=='review'?`<button type="button" data-a="review" data-id="${esc(it.id)}">想回顧</button>`:''}
+   <button type="button" data-a="edit" data-id="${esc(it.id)}">編輯</button>
+  </div>
+ </div></article>`;
+}
+
+const EMPTY={todo:['片單是空的','在上面貼一個影片連結，按 Enter 就存好了。'],review:['還沒有想回顧的影片','看完覺得值得再看的，按「想回顧」收進來。'],done:['還沒有看完的紀錄','看完按「看完了」，這裡會留下紀錄。'],all:['還沒有任何影片','在上面貼一個影片連結開始。']};
+const EMPTY_SVG='<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="12" width="108" height="62" rx="8" fill="var(--line)"/><rect x="14" y="20" width="92" height="46" rx="4" fill="var(--card)"/><circle cx="60" cy="43" r="14" fill="var(--rec)"/><path d="M55 36v14l12-7z" fill="#fff"/><path d="M40 12 50 2M80 12 70 2" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"/></svg>';
+
+function render(){
+ const all=[...items.values()];
+ const cnt=s=>s==='all'?all.length:all.filter(x=>x.status===s).length;
+ $('tabs').innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${view===k}">${l}<span>${cnt(k)}</span></button>`).join('');
+ const cats=[...new Set(all.map(x=>x.cat||'未分類'))].sort();
+ if(cat&&!cats.includes(cat))cat='';
+ $('cats-f').innerHTML='<span class="lab">分類</span>'+['',...cats].map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${cat===c}">${c?esc(c):'全部'}</button>`).join('');
+ $('len-f').innerHTML='<span class="lab">有空多久</span>'+LENS.map(([k,l])=>`<button type="button" data-len="${k}" aria-pressed="${len===k}">${l}</button>`).join('');
+ $('cats').innerHTML=[...new Set([...cats.filter(c=>c!=='未分類'),...DEF_CATS])].map(c=>`<option value="${esc(c)}">`).join('');
+ const list=sorted(all.filter(matches));
+ const e=EMPTY[view];
+ $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${EMPTY_SVG}<b>${all.length&&view!=='all'&&cnt(view)?'沒有符合條件的影片':e[0]}</b>${all.length&&cnt(view)?'試著清掉搜尋或分類篩選。':e[1]}</div>`;
+ const todo=all.filter(x=>x.status==='todo');
+ $('nTodo').textContent=todo.length;
+ $('nMins').textContent=todo.reduce((s,x)=>s+(+x.mins||0),0);
+ const t=today().slice(0,7);
+ $('nDone').textContent=all.filter(x=>x.status==='done'&&x.watched&&new Date(x.watched).toLocaleDateString('sv').slice(0,7)===t).length;
+ try{localStorage.setItem('remindme.view',JSON.stringify({view,sort:$('sort').value}))}catch{}
+}
+
+$('add').addEventListener('submit',e=>{
+ e.preventDefault();
+ let raw=$('aUrl').value.trim(),title=$('aTitle').value.trim();
+ const m=raw.match(/https?:\/\/\S+/i);
+ let url=m?m[0]:raw;
+ if(m&&!title)title=raw.replace(m[0],'').replace(/\s+/g,' ').trim();
+ url=normUrl(url);
+ if(!url||!host(url)){toast('請貼上影片連結');$('aUrl').focus();return}
+ const dup=[...items.values()].find(x=>x.url===url);
+ if(dup){toast('這部已經在片單裡了');flash(dup.id);return}
+ const it={id:uid(),url,title:title||'',cat:$('aCat').value.trim(),tags:[],status:'todo',pri:0,mins:'',plan:'',note:'',created:Date.now(),watched:0};
+ if(view!=='todo'&&view!=='all')view='todo';
+ put(it);
+ $('aUrl').value='';$('aTitle').value='';$('aUrl').focus();
+ toast('已加入片單');
+});
+$('aUrl').addEventListener('paste',()=>setTimeout(()=>{if($('aUrl').value.trim()&&!$('aTitle').value)$('aTitle').focus()},0));
+
+function flash(id){view=items.get(id)?.status||view;cat='';len='any';$('q').value='';render();const el=$('c-'+id);if(!el)return;el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab){view=b.dataset.tab;render()}
+ else if(b.dataset.cat!==undefined){cat=b.dataset.cat;render()}
+ else if(b.dataset.len){len=b.dataset.len;render()}
+ else if(b.dataset.a){
+  const it=items.get(b.dataset.id);if(!it)return;
+  if(b.dataset.a==='edit')return openEd(it);
+  const n={...it,status:b.dataset.a};
+  if(n.status==='done'){n.watched=Date.now();toast('看完了，記一筆')}
+  if(n.status==='review'){if(!it.watched)n.watched=Date.now();toast('收進「想回顧」')}
+  put(n);
+ }
+});
+$('q').addEventListener('input',render);
+$('sort').addEventListener('change',render);
+$('pick').addEventListener('click',()=>{
+ const pool=[...items.values()].filter(x=>x.status==='todo'&&(!cat||(x.cat||'未分類')===cat)&&lenOk(x));
+ if(!pool.length){toast('待看裡沒有符合條件的影片');return}
+ view='todo';flash(pool[Math.floor(Math.random()*pool.length)].id);
+});
+
+function openEd(it){
+ editing=it;
+ $('edH').textContent='編輯影片';
+ $('eUrl').value=it.url;$('eTitle').value=it.title;$('eCat').value=it.cat||'';$('eTags').value=(it.tags||[]).join(', ');
+ $('eStatus').value=it.status;$('ePri').value=it.pri||0;$('eMins').value=it.mins||'';$('ePlan').value=it.plan||'';$('eNote').value=it.note||'';
+ $('dlg').showModal();
+}
+$('ed').addEventListener('submit',e=>{
+ e.preventDefault();if(!editing)return;
+ const url=normUrl($('eUrl').value);
+ if(!host(url)){toast('連結看起來不對');return}
+ const st=$('eStatus').value;
+ put({...editing,url,title:$('eTitle').value.trim(),cat:$('eCat').value.trim(),tags:$('eTags').value.split(/[,，、#\s]+/).map(s=>s.trim()).filter(Boolean),
+  status:st,pri:+$('ePri').value,mins:$('eMins').value?String(Math.max(0,Math.round(+$('eMins').value))):'',plan:$('ePlan').value,note:$('eNote').value,
+  watched:st!=='todo'&&!editing.watched?Date.now():editing.watched});
+ editing=null;$('dlg').close();
+});
+$('eCancel').addEventListener('click',()=>{editing=null;$('dlg').close()});
+$('eDel').addEventListener('click',async()=>{if(!editing)return;const id=editing.id;editing=null;$('dlg').close();lastDel=await drop(id);toast('已刪除',true)});
+$('tUndo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').hidden=true});
+
+$('exp').addEventListener('click',()=>{$('ioText').value=JSON.stringify([...items.values()],null,1)});
+$('cpy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('ioText').value);toast('已複製')}catch{$('ioText').select();toast('請手動複製（已全選）')}});
+$('imp').addEventListener('click',async()=>{
+ let arr;try{arr=JSON.parse($('ioText').value)}catch{toast('內容不是有效的備份');return}
+ if(!Array.isArray(arr)){toast('內容不是有效的備份');return}
+ let n=0;
+ for(const x of arr){if(!x||typeof x.url!=='string')continue;const url=normUrl(x.url);if(!host(url))continue;
+  const it={id:typeof x.id==='string'&&x.id?x.id.slice(0,40):uid(),url,title:String(x.title||''),cat:String(x.cat||''),tags:Array.isArray(x.tags)?x.tags.map(String):[],
+   status:['todo','review','done'].includes(x.status)?x.status:'todo',pri:[0,1,2].includes(+x.pri)?+x.pri:0,mins:x.mins?String(x.mins):'',plan:/^\d{4}-\d\d-\d\d$/.test(x.plan||'')?x.plan:'',
+   note:String(x.note||''),created:+x.created||Date.now(),watched:+x.watched||0};
+  await put(it);n++}
+ toast('匯入 '+n+' 部影片');
+});
+
+render();
+
+(async()=>{
+ const sync=$('sync');
+ const fallback=()=>{db=null;try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x))}catch{}render();sync.textContent='目前只存在這個瀏覽器（未連上雲端）'};
+ const timer=setTimeout(()=>{if(!col){sync.textContent='雲端連線較慢，仍在嘗試…'}},10000);
+ try{
+  const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+  if(!d||!u){clearTimeout(timer);return fallback()}
+  const id=await u.id();
+  if(!id){clearTimeout(timer);return fallback()}
+  db=d;base='data/users/'+id;col=db.collection(base);
+  col.onSnapshot(snap=>{
+   clearTimeout(timer);
+   const m=new Map();for(const s of snap.docs){const x=s.data();if(x&&x.id)m.set(x.id,{...x})}
+   items=m;render();
+   sync.textContent=snap.metadata?.fromCache?'離線中，顯示上次的資料':'已同步到雲端 · 手機和電腦開同一個連結都看得到';
+   if(!snap.metadata?.fromCache)migrate();
+  },err=>{clearTimeout(timer);sync.textContent='雲端讀取失敗：'+(err?.message||err)});
+ }catch(e){clearTimeout(timer);fallback()}
+ try{const dk=await window.claude?.use?.('desktop');const st=await dk?.install?.state?.();if(st==='available'){$('inst').hidden=false;$('inst').onclick=()=>dk.install.request()}}catch{}
+})();
+
+let migrated=false;
+async function migrate(){
+ if(migrated)return;migrated=true;
+ let old=[];try{old=JSON.parse(localStorage.getItem(LS)||'[]')}catch{}
+ const add=old.filter(x=>x&&x.id&&!items.has(x.id));
+ for(const x of add)await put(x);
+ if(add.length)toast('已把這台裝置上的 '+add.length+' 部影片同步到雲端');
+ try{localStorage.removeItem(LS)}catch{}
+}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#add input').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
