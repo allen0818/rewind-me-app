@@ -107,7 +107,7 @@ dialog .full{grid-column:1/-1}
 #noteBox h2 .dot{font-size:28px;box-shadow:none}
 #noteBox .nh button{min-height:38px;font-size:14px}
 #nbText{margin:12px 0 0;font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-#nbText.empty{color:var(--mute);font-size:15px}
+#nbText.blank{color:var(--mute);font-size:15px}
 #nbForm{margin-top:12px;display:grid;gap:10px}
 #nbForm[hidden]{display:none}
 #nbInput{min-height:140px;line-height:1.6}
@@ -478,7 +478,7 @@ $('catClose').addEventListener('click',()=>{catTarget=null;$('catDlg').close()})
 function renderNote(){
  const p=$('nbText');
  p.textContent=note||'還沒寫。按「編輯」寫下你為什麼要留這些影片、想從中得到什麼。';
- p.classList.toggle('empty',!note);
+ p.classList.toggle('blank',!note);
 }
 const noteEdit=on=>{$('nbForm').hidden=!on;$('nbText').hidden=on;$('nbEdit').hidden=on;if(on){$('nbInput').value=note;$('nbInput').focus()}};
 $('nbEdit').addEventListener('click',()=>noteEdit(true));
