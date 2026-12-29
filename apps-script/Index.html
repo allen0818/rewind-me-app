@@ -101,6 +101,36 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 #sh .lnk{display:flex;gap:8px}
 #sh .lnk input{flex:1}
 .line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none;padding:0 16px}
+/* 手機：精簡列表 */
+@media(max-width:600px){
+ header{padding-top:14px;padding-bottom:16px}
+ h1{font-size:30px}
+ .stats{gap:14px}.stats b{font-size:20px}
+ #add{margin-top:12px;gap:8px}
+ .hint{display:none}
+ main{padding-top:12px}
+ .bar{gap:8px}
+ .tabs,.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+ .tabs{width:100%}
+ .tabs button,.chips button{flex:none;white-space:nowrap}
+ .tabs button{min-height:38px;padding:0 12px}
+ #q{flex:1 1 0}#sort,#pick{min-height:40px}
+ .chips{margin:10px 0 0}.chips .lab{flex:none}
+ #list{gap:10px;margin-top:12px}
+ .card{grid-template-columns:124px minmax(0,1fr);border-radius:12px}
+ .tile{min-height:0;aspect-ratio:16/9;align-self:start;margin:10px 0 10px 10px;border-radius:8px;padding:5px;font-size:11px}
+ .tile .pf{padding:0 5px;border-radius:4px}
+ .tile svg{width:24px;height:24px}
+ .tile .mins{font-size:11px}
+ .body{padding:9px 10px;gap:4px}
+ .title{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .meta{font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ .meta>span{margin-right:8px}
+ .note{font-size:13px;max-height:4.2em}
+ .acts{gap:5px;padding-top:2px}
+ .acts button{min-height:34px;font-size:13px;padding:0 9px;border-radius:8px}
+}
 @media(prefers-reduced-motion:no-preference){.card{transition:outline-color .3s}}
 </style>
 </head>
