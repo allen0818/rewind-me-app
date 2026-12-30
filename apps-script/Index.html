@@ -38,7 +38,11 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,"Noto Sans TC",sans-serif;margin:0
 #catAdd{grid-column:1/-1;display:flex;gap:8px}
 #catAdd input{flex:1}
 #add input::placeholder{color:#8d8c86}
+#add .btns{display:flex;gap:10px}
 #add button{min-width:96px}
+#imgBtn{background:#24242a;border-color:#3a3a42;color:#fff;display:inline-flex;align-items:center;gap:6px}
+#imgBtn svg{width:20px;height:20px}
+body.drag main{outline:3px dashed var(--rec);outline-offset:-8px}
 .hint{font-size:13px;color:#a3a29c;margin:8px 0 0}
 main{padding-top:20px;padding-bottom:60px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -83,6 +87,7 @@ dialog form{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax
 dialog h2{grid-column:1/-1;margin:0;font:800 24px/1.1 Archivo,"Noto Sans TC",sans-serif}
 dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 dialog .full{grid-column:1/-1}
+dialog label[hidden]{display:none}
 .drow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .drow .sp{flex:1}
 .del{color:var(--rec);border-color:var(--rec)}
@@ -93,7 +98,7 @@ dialog .full{grid-column:1/-1}
 #foot a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
 #foot a[hidden]{display:none}
 #foot button{min-height:38px;font-size:14px;color:var(--mute)}
-@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl,#add button{grid-column:1/-1}.stats{margin-left:0;width:100%}}
+@media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl,#add .btns{grid-column:1/-1}#add .btns .pri{flex:1}.stats{margin-left:0;width:100%}}
 @media(max-width:460px){dialog form{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:112px minmax(0,1fr)}}
 #shareBtn{margin-left:auto;background:transparent;color:#fff;border-color:#3a3a42}
 .stats{margin-left:0}
@@ -157,9 +162,10 @@ dialog .full{grid-column:1/-1}
    <input id="aUrl" placeholder="貼上影片連結（可連標題一起貼）" aria-label="影片連結" inputmode="url">
    <input id="aTitle" placeholder="標題（選填）" aria-label="標題">
    <select id="aCat" aria-label="分類"></select>
-   <button class="pri" type="submit">加入</button>
+   <div class="btns"><button type="button" id="imgBtn" aria-label="上傳圖片"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>圖片</button><button class="pri" type="submit">加入</button></div>
+   <input type="file" id="imgFile" accept="image/*" multiple hidden>
   </form>
-  <p class="hint">貼上後按 Enter 就存好了。片長、排定日期、筆記可之後點「編輯」補上。</p>
+  <p class="hint">貼上連結按 Enter 就存好了。截圖可以按「圖片」上傳，或直接 Ctrl+V 貼上、拖進來。片長、日期、筆記可之後點「編輯」補上。</p>
  </div>
 </header>
 
@@ -199,7 +205,7 @@ dialog .full{grid-column:1/-1}
 <dialog id="dlg">
  <form id="ed" method="dialog">
   <h2 id="edH">編輯影片</h2>
-  <label class="full">連結<input id="eUrl" inputmode="url"></label>
+  <label class="full" id="eUrlL">連結<input id="eUrl" inputmode="url"></label>
   <label class="full">標題<input id="eTitle"></label>
   <label>分類<select id="eCat"></select></label>
   <label>標籤（逗號分隔）<input id="eTags"></label>
@@ -240,7 +246,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const LS='rewindme.cache.v1';
+const LS='rewindme.cache.v1',TH='rewindme.thumb.';
 
 const PLAT=[
  ['YouTube',/(^|\.)youtube\.com$|(^|\.)youtu\.be$/,'#e8202a'],
@@ -256,6 +262,9 @@ const PLAT=[
 const host=u=>{try{return new URL(u).hostname.replace(/^www\.|^m\./,'')}catch{return ''}};
 const plat=u=>{const h=host(u);for(const p of PLAT)if(p[1].test(h))return p;return [h||'連結',null,'#5a5a62']};
 const ytId=u=>{try{const x=new URL(u),h=x.hostname;if(/youtu\.be$/.test(h))return x.pathname.slice(1);if(/youtube\.com$/.test(h))return x.searchParams.get('v')||(x.pathname.match(/\/(shorts|live|embed)\/([\w-]+)/)||[])[2]}catch{}return null};
+const IMG_ID=/^[\w-]{20,80}$/;
+const thumbs=new Map();
+const thumbGet=id=>{if(thumbs.has(id))return thumbs.get(id);try{const v=localStorage.getItem(TH+id);if(v){thumbs.set(id,v);return v}}catch{}return ''};
 const thumbOf=it=>{if(/^https:\/\/\S+$/i.test(it.thumb||''))return it.thumb;const id=ytId(it.url);return id&&/^[\w-]{6,20}$/.test(id)?'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg':''};
 const normUrl=s=>{s=(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return s.replace(/^http:/i,'https:')};
 
@@ -276,7 +285,7 @@ const put=async it=>{it.updated=Date.now();items.set(it.id,it);render();cache();
 const drop=async id=>{const it=items.get(id);items.delete(id);render();cache();await run('deleteItem',id,'刪除失敗，請重新整理');return it};
 async function load(){
  if(pending)return;
- try{const [arr,cs,nt]=await Promise.all([call('getItems'),call('getCats'),call('getNote')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;if($('nbForm').hidden)note=nt;render();renderNote();cache();setSync(okMsg())}
+ try{const [arr,cs,nt]=await Promise.all([call('getItems'),call('getCats'),call('getNote')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;if($('nbForm').hidden)note=nt;render();renderNote();cache();pruneThumbs();setSync(okMsg())}
  catch(e){setSync('讀取試算表失敗：'+(e&&e.message||e))}
 }
 
@@ -316,14 +325,21 @@ function sorted(arr){
 
 const PLAY='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ffffff2e"/><circle cx="17" cy="17" r="12.5" fill="#fff"/><path d="M14 11.5v11l9-5.5z" fill="currentColor"/></svg>';
 
+function tile(it,href){
+ if(it.img){const th=thumbGet(it.img);
+  return `<a class="tile has-img" href="${href}" target="_blank" rel="noopener" style="background:#3d4a5c" aria-label="開啟圖片"><img ${th?`src="${esc(th)}"`:''} data-img="${esc(it.img)}" alt=""><span class="pf">圖片</span><span></span></a>`}
+ const p=plat(it.url),th=thumbOf(it);
+ return `<a class="tile${th?' has-img':''}" href="${href}" target="_blank" rel="noopener" style="background:${p[2]};color:${p[2]}" aria-label="開啟影片">${th?`<img src="${esc(th)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-img');this.remove()">`:''}<span class="pf" style="color:#fff">${esc(p[0])}</span>${PLAY}<span class="mins" style="color:#fff">${it.mins?esc(it.mins)+' 分':''}</span></a>`;
+}
+
 function card(it){
- const p=plat(it.url),t=today(),late=it.status==='todo'&&it.plan&&it.plan<=t;
+ const t=today(),late=it.status==='todo'&&it.plan&&it.plan<=t;
  const tags=(it.tags||[]).map(x=>'#'+esc(x)).join(' ');
- const href=esc(it.url),th=thumbOf(it);
+ const href=esc(it.url);
  return `<article class="card" id="c-${esc(it.id)}">
- <a class="tile${th?' has-img':''}" href="${href}" target="_blank" rel="noopener" style="background:${p[2]};color:${p[2]}" aria-label="開啟影片">${th?`<img src="${esc(th)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-img');this.remove()">`:''}<span class="pf" style="color:#fff">${esc(p[0])}</span>${PLAY}<span class="mins" style="color:#fff">${it.mins?esc(it.mins)+' 分':''}</span></a>
+ ${tile(it,href)}
  <div class="body">
-  <a class="title" href="${href}" target="_blank" rel="noopener">${esc(it.title||it.url)}</a>
+  <a class="title" href="${href}" target="_blank" rel="noopener">${esc(it.title||(it.img?'圖片 '+new Date(it.created).toLocaleDateString('zh-TW'):it.url))}</a>
   <div class="meta"><span class="c">${esc(it.cat||'未分類')}</span>${it.author?`<span>${esc(it.author)}</span>`:''}${it.pri?`<span class="stars" title="優先度">${'●'.repeat(it.pri)}</span>`:''}${tags?`<span>${tags}</span>`:''}${it.plan?`<span class="${late?'due':''}">${late?(it.plan<t?'逾期 ':'今天 '):'排定 '}${esc(it.plan.slice(5).replace('-','/'))}</span>`:''}<span>${it.status==='done'&&it.watched?'看完於 '+new Date(it.watched).toLocaleDateString('zh-TW'):'加入於 '+new Date(it.created).toLocaleDateString('zh-TW')}</span></div>
   ${it.note?`<div class="note">${noteHtml(it)}</div>`:''}
   <div class="acts">
@@ -349,6 +365,7 @@ function render(){
  const list=sorted(all.filter(matches));
  const e=EMPTY[view];
  $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${EMPTY_SVG}<b>${all.length&&view!=='all'&&cnt(view)?'沒有符合條件的影片':e[0]}</b>${all.length&&cnt(view)?'試著清掉搜尋或分類篩選。':e[1]}</div>`;
+ loadThumbs();
  const todo=all.filter(x=>x.status==='todo');
  $('nTodo').textContent=todo.length;
  $('nMins').textContent=todo.reduce((s,x)=>s+(+x.mins||0),0);
@@ -356,6 +373,71 @@ function render(){
  $('nDone').textContent=all.filter(x=>x.status==='done'&&x.watched&&new Date(x.watched).toLocaleDateString('sv').slice(0,7)===t).length;
  try{localStorage.setItem('remindme.view',JSON.stringify({view,sort:$('sort').value}))}catch{}
 }
+
+// 圖片縮圖：先用本機快取，沒有的再向伺服器要（一次最多 3 張）
+const thFail=new Set(),thBusy=new Set(),thQ=[];
+function loadThumbs(){
+ for(const el of $('list').querySelectorAll('img[data-img]:not([src])')){const id=el.dataset.img;if(!thBusy.has(id)&&!thFail.has(id)&&!thQ.includes(id))thQ.push(id)}
+ while(thBusy.size<3&&thQ.length){
+  const id=thQ.shift();thBusy.add(id);
+  call('getImgThumb',id).then(d=>{
+   if(!/^data:image\//.test(d))throw 0;
+   thumbs.set(id,d);try{localStorage.setItem(TH+id,d)}catch{}
+   for(const el of $('list').querySelectorAll('img[data-img]'))if(el.dataset.img===id)el.src=d;
+  }).catch(()=>thFail.add(id)).finally(()=>{thBusy.delete(id);loadThumbs()});
+ }
+}
+function pruneThumbs(){
+ try{const keep=new Set([...items.values()].map(x=>x.img).filter(Boolean));
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(TH)&&!keep.has(k.slice(TH.length)))localStorage.removeItem(k)}}catch{}
+}
+
+// 上傳前在瀏覽器縮小：大圖最長邊 1600px、卡片預覽 400px
+async function shrink(file){
+ const u=URL.createObjectURL(file);
+ try{
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('這張圖無法讀取，格式可能不支援'));i.src=u});
+  const draw=(max,q)=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+  return {full:draw(1600,.85),prev:draw(400,.7)};
+ }finally{URL.revokeObjectURL(u)}
+}
+async function addImages(files){
+ const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name||''));
+ if(!list.length)return;
+ const title=$('aTitle').value.trim(),c=$('aCat').value.trim();
+ $('aTitle').value='';
+ if(view!=='todo'&&view!=='all')view='todo';
+ let ok=0;pending++;
+ try{
+  for(let i=0;i<list.length;i++){
+   setSync('上傳圖片中'+(list.length>1?' '+(i+1)+'／'+list.length:'')+'…');
+   try{
+    const {full,prev}=await shrink(list[i]);
+    const r=await call('uploadImage',full);
+    if(!r||!IMG_ID.test(r.id))throw new Error('上傳沒有成功');
+    thumbs.set(r.id,prev);try{localStorage.setItem(TH+r.id,prev)}catch{}
+    const now=Date.now();
+    put({id:uid(),url:r.url,img:r.id,title:title&&list.length>1?title+'（'+(i+1)+'）':title,cat:c,tags:[],status:'todo',pri:0,mins:'',plan:'',note:'',created:now,watched:0,thumb:'',author:''});
+    ok++;
+   }catch(e){toast('圖片上傳失敗：'+((e&&e.message)||e))}
+  }
+ }finally{if(--pending===0)setSync(okMsg())}
+ if(ok)toast(ok>1?'已加入 '+ok+' 張圖片':'已加入圖片');
+}
+$('imgBtn').addEventListener('click',()=>$('imgFile').click());
+$('imgFile').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)addImages([...f]);e.target.value=''});
+const anyOpen=()=>[...document.querySelectorAll('dialog')].some(d=>d.open);
+document.addEventListener('paste',e=>{
+ if(anyOpen()||document.activeElement===$('nbInput'))return;
+ const f=[...(e.clipboardData?.files||[])].filter(x=>/^image\//.test(x.type));
+ if(f.length){e.preventDefault();addImages(f)}
+});
+const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+document.addEventListener('dragover',e=>{if(hasFiles(e)&&!anyOpen()){e.preventDefault();document.body.classList.add('drag')}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+document.addEventListener('drop',e=>{document.body.classList.remove('drag');if(hasFiles(e)&&!anyOpen()){e.preventDefault();addImages(e.dataTransfer.files)}});
 
 $('add').addEventListener('submit',e=>{
  e.preventDefault();
@@ -400,14 +482,14 @@ $('pick').addEventListener('click',()=>{
 
 function openEd(it){
  editing=it;
- $('edH').textContent='編輯影片';
+ $('edH').textContent=it.img?'編輯圖片':'編輯影片';$('eUrlL').hidden=!!it.img;
  $('eUrl').value=it.url;$('eTitle').value=it.title;fillCatSelect('eCat',it.cat||'');$('eTags').value=(it.tags||[]).join(', ');
  $('eStatus').value=it.status;$('ePri').value=it.pri||0;$('eMins').value=it.mins||'';$('ePlan').value=it.plan||'';$('eNote').value=it.note||'';
  $('dlg').showModal();
 }
 $('ed').addEventListener('submit',e=>{
  e.preventDefault();if(!editing)return;
- const url=normUrl($('eUrl').value);
+ const url=editing.img?editing.url:normUrl($('eUrl').value);
  if(!host(url)){toast('連結看起來不對');return}
  const st=$('eStatus').value;
  put({...editing,url,title:$('eTitle').value.trim(),cat:$('eCat').value.trim(),tags:$('eTags').value.split(/[,，、#\s]+/).map(s=>s.trim()).filter(Boolean),
@@ -489,7 +571,7 @@ $('nbSave').addEventListener('click',async()=>{
 });
 
 $('fill').addEventListener('click',async()=>{
- const todo=[...items.values()].filter(x=>!x.title||!x.author||(!x.thumb&&!ytId(x.url)));
+ const todo=[...items.values()].filter(x=>!x.img&&(!x.title||!x.author||(!x.thumb&&!ytId(x.url))));
  if(!todo.length){toast('所有影片都已經有標題和縮圖');return}
  const b=$('fill');b.disabled=true;let n=0,i=0;
  for(const x of todo){i++;b.textContent='補抓中 '+i+'／'+todo.length+'…';if(await enrich(x.id))n++}
