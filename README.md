@@ -1,6 +1,6 @@
 # Rewind me
 
-影片「稍後看」片單：看到想之後找時間看、或看完想回顧的影片，貼上連結就存好，可以分類、加標籤、排定日期、寫帶時間點的筆記。
+影片「稍後看」片單：看到想之後找時間看、或看完想回顧的影片，貼上連結就存好，可以分類、加標籤、排定日期、寫帶時間點的筆記。截圖等圖片也能存進來一起管理。
 
 以 **Google Apps Script** 架成網頁，資料存在你自己 Google Drive 裡的一份試算表（一部影片一列），不依賴其他服務。
 
@@ -8,6 +8,7 @@
 
 - 貼上連結（可連標題一起貼）按 Enter 即存；自動辨識 YouTube、Bilibili、Vimeo、TikTok、IG、FB、X、Twitch
 - 自動抓標題、縮圖、頻道（YouTube／Vimeo 用官方 oEmbed，其他網站讀 Open Graph 資訊；Vimeo 含片長）
+- 圖片：按「圖片」從相簿選或拍照，電腦可 Ctrl+V 貼上截圖或拖進頁面；上傳前會縮到最長邊 1600px，存在 Google Drive 的「Rewind me 圖片」資料夾，和影片一樣可分類、寫筆記、標狀態（刪除時圖片移到 Drive 垃圾桶，30 天內可救回）
 - 「分享 App」：複製網址、產生 TinyURL 短網址、一鍵傳到 LINE（網址帶 `openExternalBrowser=1`，從 LINE 點開會用手機瀏覽器）
 - 三種狀態：待看／想回顧／已看完
 - 依分類篩選，搜尋、排序，隨機挑一部
@@ -37,11 +38,11 @@
 
 ## 更新程式
 
-修改 `apps-script/` 下的檔案後，貼回 Apps Script 編輯器，再到「部署」→「管理部署作業」→ 編輯（鉛筆）→ 版本選「新版本」→ 部署。網址不變。
+修改 `apps-script/` 下的檔案後，貼回 Apps Script 編輯器，先執行一次 `setup`（有新權限時會要求授權），再到「部署」→「管理部署作業」→ 編輯（鉛筆）→ 版本選「新版本」→ 部署。網址不變。
 
 ## 資料格式
 
-`videos` 工作表欄位：`id, url, title, cat, tags, status, pri, mins, plan, note, created, updated, watched, thumb, author`。
+`videos` 工作表欄位：`id, url, title, cat, tags, status, pri, mins, plan, note, created, updated, watched, thumb, author, img`（`img` 為圖片在 Drive 的檔案 ID，連結類項目留空）。
 `categories` 工作表：A 欄一列一個分類名稱。
-`settings` 工作表：A 欄 key、B 欄 value（`note` = 給自己的話）。
+`settings` 工作表：A 欄 key、B 欄 value（`note` = 給自己的話；`imgFolder` = 圖片資料夾 ID）。
 可直接在試算表編輯，但請勿更動 `id` 欄。

@@ -3,7 +3,7 @@
  * 資料存在這份試算表的「videos」工作表，一部影片一列。
  */
 const SHEET = 'videos';
-const COLS = ['id', 'url', 'title', 'cat', 'tags', 'status', 'pri', 'mins', 'plan', 'note', 'created', 'updated', 'watched', 'thumb', 'author'];
+const COLS = ['id', 'url', 'title', 'cat', 'tags', 'status', 'pri', 'mins', 'plan', 'note', 'created', 'updated', 'watched', 'thumb', 'author', 'img'];
 const DATE_COLS = ['created', 'updated', 'watched'];
 
 function doGet() {
@@ -17,6 +17,7 @@ function setup() {
   sheet_();
   catSheet_();
   setSheet_();
+  imgFolder_(); // 順便建立圖片資料夾，並在第一次執行時要求 Google Drive 權限
 }
 
 function sheet_() {
@@ -52,19 +53,27 @@ function saveItem(item) {
   } finally {
     lock.releaseLock();
   }
+  // 刪除後按「復原」：把移到垃圾桶的圖片拿回來
+  if (o.img) try { const f = DriveApp.getFileById(o.img); if (f.isTrashed()) f.setTrashed(false); } catch (e) { /* 圖片已不存在 */ }
   return o.updated;
 }
 
 function deleteItem(id) {
+  let img = '';
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const sh = sheet_();
     const row = findRow_(sh, String(id));
-    if (row) sh.deleteRow(row);
+    if (row) {
+      img = String(sh.getRange(row, COLS.indexOf('img') + 1).getValue() || '');
+      sh.deleteRow(row);
+    }
   } finally {
     lock.releaseLock();
   }
+  // 圖片移到 Drive 垃圾桶（30 天內可救回，按「復原」也會拿回來）
+  if (IMG_ID.test(img)) try { DriveApp.getFileById(img).setTrashed(true); } catch (e) { /* 圖片已不存在 */ }
   return true;
 }
 
@@ -118,6 +127,7 @@ function clean_(x) {
     watched: +x.watched || 0,
     thumb: /^https:\/\/\S+$/i.test(x.thumb || '') ? String(x.thumb).slice(0, 1000) : '',
     author: String(x.author || '').slice(0, 200),
+    img: IMG_ID.test(x.img || '') ? String(x.img) : '',
   };
 }
 
@@ -360,4 +370,50 @@ function saveNote(text) {
     lock.releaseLock();
   }
   return t;
+}
+
+/* ---------- 圖片（存在 Google Drive 的「Rewind me 圖片」資料夾，試算表只記檔案 ID） ---------- */
+
+const IMG_ID = /^[\w-]{20,80}$/;
+const IMG_FOLDER = 'Rewind me 圖片';
+
+function imgFolder_() {
+  const id = getSetting_('imgFolder');
+  if (id) try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { /* 資料夾被刪了，重建 */ }
+  const f = DriveApp.createFolder(IMG_FOLDER);
+  setSetting_('imgFolder', f.getId());
+  return f;
+}
+
+/** 收網頁壓縮好的圖片（data URL），存進圖片資料夾 */
+function uploadImage(dataUrl) {
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/.exec(String(dataUrl || ''));
+  if (!m) throw new Error('圖片格式不支援');
+  const bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 15 * 1024 * 1024) throw new Error('圖片太大');
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const name = 'rewindme-' + Utilities.formatDate(new Date(), tz, 'yyyyMMdd-HHmmss') + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let folder;
+  try { folder = imgFolder_(); } finally { lock.releaseLock(); }
+  const f = folder.createFile(Utilities.newBlob(bytes, 'image/' + m[1], name));
+  return { id: f.getId(), url: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
+}
+
+/** 卡片用的縮圖；只讀圖片資料夾裡的檔案 */
+function getImgThumb(id) {
+  id = String(id || '');
+  if (!IMG_ID.test(id)) throw new Error('圖片 ID 不正確');
+  const f = DriveApp.getFileById(id);
+  const folderId = imgFolder_().getId();
+  let inFolder = false;
+  const ps = f.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === folderId) { inFolder = true; break; }
+  if (!inFolder) throw new Error('不是 Rewind me 的圖片');
+  let b = null;
+  try { b = f.getThumbnail(); } catch (e) { /* 剛上傳，Drive 還沒產生縮圖 */ }
+  if (!b) b = f.getBlob();
+  const type = /^image\/(jpeg|png|webp|gif)$/.test(b.getContentType()) ? b.getContentType() : 'image/png';
+  return 'data:' + type + ';base64,' + Utilities.base64Encode(b.getBytes());
 }
