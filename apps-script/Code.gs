@@ -215,33 +215,6 @@ function pick_(o) {
   };
 }
 
-/* ---------- 分享 App 連結 ---------- */
-
-// 加上 openExternalBrowser=1：從 LINE 點開時改用手機瀏覽器（LINE 內建瀏覽器常無法登入 Google）
-function appLink_() {
-  const app = ScriptApp.getService().getUrl();
-  return app + (app.indexOf('?') < 0 ? '?' : '&') + 'openExternalBrowser=1';
-}
-
-function getShareLinks() {
-  const full = appLink_();
-  const short = PropertiesService.getUserProperties().getProperty('short:' + full) || '';
-  return { full: full, short: short };
-}
-
-// 用 TinyURL 產生短網址（只在按下按鈕時呼叫），結果記住，之後不再重複產生
-function makeShortLink() {
-  const full = appLink_();
-  const props = PropertiesService.getUserProperties();
-  const saved = props.getProperty('short:' + full);
-  if (saved) return saved;
-  const r = UrlFetchApp.fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(full), { muteHttpExceptions: true });
-  const short = r.getContentText().trim();
-  if (r.getResponseCode() !== 200 || !/^https:\/\/tinyurl\.com\/\S+$/.test(short)) throw new Error('短網址服務暫時無法使用');
-  props.setProperty('short:' + full, short);
-  return short;
-}
-
 /* ---------- 分類管理（存在「categories」工作表，一個分類一列） ---------- */
 
 const CAT_SHEET = 'categories';
