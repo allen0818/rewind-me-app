@@ -359,12 +359,18 @@ function render(){
  $('tabs').innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${view===k}">${l}<span>${cnt(k)}</span></button>`).join('');
  const shown=[...allCats(),...(all.some(x=>!x.cat)?['未分類']:[])];
  if(cat&&!shown.includes(cat))cat='';
- const n=c=>all.filter(x=>(x.cat||'未分類')===c).length;
+ // 分類數字只算目前分頁，跟下面清單一致
+ const inView=all.filter(x=>view==='all'||x.status===view);
+ const n=c=>inView.filter(x=>(x.cat||'未分類')===c).length;
  $('cats-f').innerHTML='<span class="lab">分類</span>'+['',...shown].map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${cat===c}">${c?esc(c)+' <small>'+n(c)+'</small>':'全部'}</button>`).join('')+'<button type="button" class="mg" id="catMgBtn">管理分類</button>';
  fillCatSelect('aCat');
  const list=sorted(all.filter(matches));
  const e=EMPTY[view];
- $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${EMPTY_SVG}<b>${all.length&&view!=='all'&&cnt(view)?'沒有符合條件的影片':e[0]}</b>${all.length&&cnt(view)?'試著清掉搜尋或分類篩選。':e[1]}</div>`;
+ // 這個分類在別的分頁有影片時，告訴使用者在哪裡
+ let where='';
+ if(!list.length&&cat&&view!=='all'){const o=TABS.filter(([k])=>k!=='all'&&k!==view).map(([k,l])=>[l,all.filter(x=>x.status===k&&(x.cat||'未分類')===cat).length]).filter(([,c])=>c);
+  if(o.length)where='「'+esc(cat)+'」的影片在'+o.map(([l,c])=>'「'+l+'」有 '+c+' 部').join('、')+'。';}
+ $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${EMPTY_SVG}<b>${all.length&&view!=='all'&&cnt(view)?'沒有符合條件的影片':e[0]}</b>${where||(all.length&&cnt(view)?'試著清掉搜尋或分類篩選。':e[1])}</div>`;
  loadThumbs();
  const todo=all.filter(x=>x.status==='todo');
  $('nTodo').textContent=todo.length;
