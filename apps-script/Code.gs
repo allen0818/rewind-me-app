@@ -402,16 +402,28 @@ function uploadImage(dataUrl) {
   return { id: f.getId(), url: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
 }
 
+/** 只處理圖片資料夾裡的檔案 */
+function ownImg_(id) {
+  const f = DriveApp.getFileById(id);
+  const folderId = imgFolder_().getId();
+  const ps = f.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === folderId) return f;
+  throw new Error('不是 Rewind me 的圖片');
+}
+
+/** 上傳後沒用到的圖片（例如取消編輯）移到垃圾桶 */
+function discardImage(id) {
+  id = String(id || '');
+  if (!IMG_ID.test(id)) return false;
+  ownImg_(id).setTrashed(true);
+  return true;
+}
+
 /** 卡片用的縮圖；只讀圖片資料夾裡的檔案 */
 function getImgThumb(id) {
   id = String(id || '');
   if (!IMG_ID.test(id)) throw new Error('圖片 ID 不正確');
-  const f = DriveApp.getFileById(id);
-  const folderId = imgFolder_().getId();
-  let inFolder = false;
-  const ps = f.getParents();
-  while (ps.hasNext()) if (ps.next().getId() === folderId) { inFolder = true; break; }
-  if (!inFolder) throw new Error('不是 Rewind me 的圖片');
+  const f = ownImg_(id);
   let b = null;
   try { b = f.getThumbnail(); } catch (e) { /* 剛上傳，Drive 還沒產生縮圖 */ }
   if (!b) b = f.getBlob();
@@ -422,7 +434,7 @@ function getImgThumb(id) {
 /* ---------- 稍後做：待訪／待買／待辦等清單（項目存在「lists」工作表，清單名稱存在 settings 的 todoLists） ---------- */
 
 const TODO_SHEET = 'lists';
-const TCOLS = ['id', 'list', 'text', 'url', 'note', 'due', 'done', 'created', 'updated', 'doneAt'];
+const TCOLS = ['id', 'list', 'text', 'url', 'note', 'due', 'done', 'created', 'updated', 'doneAt', 'img'];
 const TDATE_COLS = ['created', 'updated', 'doneAt'];
 const DEF_LISTS = ['待訪', '待買', '待辦'];
 
@@ -433,6 +445,9 @@ function todoSheet_() {
     sh = ss.insertSheet(TODO_SHEET);
     sh.getRange(1, 1, 1, TCOLS.length).setValues([TCOLS]).setFontWeight('bold');
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < TCOLS.length) {
+    // 舊版工作表：補上新增的欄位名稱
+    sh.getRange(1, 1, 1, TCOLS.length).setValues([TCOLS]).setFontWeight('bold');
   }
   return sh;
 }
@@ -469,7 +484,14 @@ function cleanTodo_(x) {
     created: +x.created || Date.now(),
     updated: Date.now(),
     doneAt: x.done === true ? (+x.doneAt || Date.now()) : 0,
+    img: IMG_ID.test(x.img || '') ? String(x.img) : '',
   };
+}
+
+// 換掉或刪除的圖片移到 Drive 垃圾桶（30 天內可救回）；按「復原」時再拿回來
+function imgTrash_(id, trash) {
+  if (!IMG_ID.test(id || '')) return;
+  try { const f = DriveApp.getFileById(id); if (f.isTrashed() !== trash) f.setTrashed(trash); } catch (e) { /* 圖片已不存在 */ }
 }
 
 function todoRow_(o) {
@@ -482,29 +504,39 @@ function todoRow_(o) {
 
 function saveTodo(item) {
   const o = cleanTodo_(item);
+  let old = '';
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const sh = todoSheet_();
     const row = findRow_(sh, o.id);
-    if (row) sh.getRange(row, 1, 1, TCOLS.length).setValues([todoRow_(o)]);
-    else sh.appendRow(todoRow_(o));
+    if (row) {
+      old = String(sh.getRange(row, TCOLS.indexOf('img') + 1).getValue() || '');
+      sh.getRange(row, 1, 1, TCOLS.length).setValues([todoRow_(o)]);
+    } else sh.appendRow(todoRow_(o));
   } finally {
     lock.releaseLock();
   }
+  imgTrash_(old !== o.img ? old : '', true);
+  imgTrash_(o.img, false);
   return o.updated;
 }
 
 function deleteTodo(id) {
+  let img = '';
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const sh = todoSheet_();
     const row = findRow_(sh, String(id));
-    if (row) sh.deleteRow(row);
+    if (row) {
+      img = String(sh.getRange(row, TCOLS.indexOf('img') + 1).getValue() || '');
+      sh.deleteRow(row);
+    }
   } finally {
     lock.releaseLock();
   }
+  imgTrash_(img, true);
   return true;
 }
 
