@@ -100,12 +100,6 @@ dialog label[hidden]{display:none}
 #foot button{min-height:38px;font-size:14px;color:var(--mute)}
 @media(max-width:760px){#add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#add #aUrl,#add .btns{grid-column:1/-1}#add .btns .pri{flex:1}.stats{margin-left:0;width:100%}}
 @media(max-width:460px){dialog form{grid-template-columns:minmax(0,1fr)}.card{grid-template-columns:112px minmax(0,1fr)}}
-#shareBtn{margin-left:auto;background:transparent;color:#fff;border-color:#3a3a42}
-.stats{margin-left:0}
-#sh p{margin:0;font-size:14px;color:var(--mute)}
-#sh .lnk{display:flex;gap:8px}
-#sh .lnk input{flex:1}
-.line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none;padding:0 16px}
 #noteBox{margin-top:36px;border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:var(--card)}
 #noteBox .nh{display:flex;align-items:center;gap:10px}
 #noteBox h2{margin:0;font:800 20px/1.2 Archivo,"Noto Sans TC",sans-serif;display:flex;align-items:center;gap:10px;flex:1}
@@ -196,7 +190,6 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
   <div class="top">
    <h1><span class="dot"></span>Rewind me</h1>
    <div id="mode" role="group" aria-label="切換模式"><button type="button" data-mode="watch" aria-pressed="true">稍後看</button><button type="button" data-mode="do" aria-pressed="false">稍後做</button></div>
-   <button type="button" id="shareBtn">分享 App</button>
    <div class="stats"><div><b id="nTodo">0</b><span id="l1">待看</span></div><div><b id="nMins">0</b><span id="l2">分鐘片量</span></div><div><b id="nDone">0</b><span id="l3">本月看完</span></div></div>
    <div id="sync">讀取中…</div>
   </div>
@@ -277,16 +270,6 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
   <div id="catList"></div>
   <p class="full" style="margin:0;font-size:13px;color:var(--mute)">直接修改名稱後按 Enter 即可改名，該分類的影片會一起更新；刪除分類時，影片會變成「未分類」，不會被刪除。</p>
   <div class="drow"><span class="sp"></span><button type="button" id="catClose">完成</button></div>
- </form>
-</dialog>
-
-<dialog id="shDlg">
- <form id="sh" method="dialog">
-  <h2>分享 App 連結</h2>
-  <p class="full">放在 LINE（例如 Keep 筆記或傳給自己）。點開時會用手機瀏覽器開啟，需要登入你的 Google 帳號，別人拿到也打不開。</p>
-  <label class="full">短網址<span class="lnk"><input id="shShort" readonly placeholder="尚未產生"><button type="button" id="shMake">產生</button></span></label>
-  <label class="full">完整網址<span class="lnk"><input id="shFull" readonly><button type="button" id="shCopyFull">複製</button></span></label>
-  <div class="drow"><a class="line" id="shLine" href="#" target="_blank" rel="noopener">傳到 LINE</a><button type="button" id="shCopy">複製短網址</button><span class="sp"></span><button type="button" id="shClose">關閉</button></div>
  </form>
 </dialog>
 
@@ -778,20 +761,6 @@ $('lList').addEventListener('click',async e=>{
 });
 $('lClose').addEventListener('click',()=>$('lDlg').close());
 
-const setShort=v=>{$('shShort').value=v;$('shLine').href='https://line.me/R/share?text='+encodeURIComponent('Rewind me '+(v||$('shFull').value));$('shMake').hidden=!!v};
-$('shareBtn').addEventListener('click',async()=>{
- $('shDlg').showModal();
- try{const l=await call('getShareLinks');$('shFull').value=l.full;setShort(l.short)}catch(e){toast('取得網址失敗')}
-});
-$('shMake').addEventListener('click',async()=>{
- const b=$('shMake');b.disabled=true;b.textContent='產生中…';
- try{setShort(await call('makeShortLink'))}catch(e){toast((e&&e.message)||'短網址產生失敗，可改用完整網址')}
- b.disabled=false;b.textContent='產生';
-});
-const copy=async id=>{const el=$(id);if(!el.value){toast('還沒有網址');return}try{await navigator.clipboard.writeText(el.value);toast('已複製')}catch{el.select();toast('請手動複製（已全選）')}};
-$('shCopy').addEventListener('click',()=>copy('shShort'));
-$('shCopyFull').addEventListener('click',()=>copy('shFull'));
-$('shClose').addEventListener('click',()=>$('shDlg').close());
 
 try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x));cats=JSON.parse(localStorage.getItem(LS+'.cats')||'[]');note=localStorage.getItem(LS+'.note')||'';JSON.parse(localStorage.getItem(LS+'.todos')||'[]').forEach(x=>todos.set(x.id,x));tlists=JSON.parse(localStorage.getItem(LS+'.lists')||'["待訪","待買","待辦"]')}catch{}
 render();
