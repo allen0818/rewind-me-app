@@ -237,11 +237,11 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
   <div class="chips watch-only" id="cats-f"></div>
   <div id="list" class="watch-only"></div>
 
-  <section id="noteBox" aria-labelledby="nbH">
+  <section id="noteBox" class="do-only" aria-labelledby="nbH">
    <div class="nh"><h2 id="nbH"><span class="dot"></span>給自己的話</h2><button type="button" id="nbEdit">編輯</button></div>
    <p id="nbText"></p>
    <div id="nbForm" hidden>
-    <textarea id="nbInput" maxlength="5000" aria-label="給自己的話" placeholder="例如：為什麼要留這些影片、想從中得到什麼、看完要做到的事…"></textarea>
+    <textarea id="nbInput" maxlength="5000" aria-label="給自己的話" placeholder="例如：這陣子的目標、想養成的習慣、做完清單後想犒賞自己的事…"></textarea>
     <div class="drow"><span class="sp"></span><button type="button" id="nbCancel">取消</button><button type="button" class="pri" id="nbSave">儲存</button></div>
    </div>
   </section>
@@ -647,7 +647,7 @@ $('catClose').addEventListener('click',()=>{catTarget=null;$('catDlg').close()})
 
 function renderNote(){
  const p=$('nbText');
- p.textContent=note||'還沒寫。按「編輯」寫下你為什麼要留這些影片、想從中得到什麼。';
+ p.textContent=note||'還沒寫。按「編輯」寫下想提醒自己的話，例如這陣子的目標、想養成的習慣。';
  p.classList.toggle('blank',!note);
 }
 const noteEdit=on=>{$('nbForm').hidden=!on;$('nbText').hidden=on;$('nbEdit').hidden=on;if(on){$('nbInput').value=note;$('nbInput').focus()}};
