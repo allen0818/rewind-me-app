@@ -145,7 +145,20 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
 #mode{display:flex;border:1px solid #3a3a42;border-radius:12px;padding:3px;gap:3px;margin-left:8px}
 #mode button{min-height:38px;border:0;border-radius:9px;background:transparent;color:#c9c8c2;font-weight:700;padding:0 14px}
 #mode button[aria-pressed=true]{background:var(--band-ink);color:var(--band)}
-#addDo{margin-top:18px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) auto;gap:10px}
+#addDo{margin-top:18px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) auto auto;gap:10px}
+#tImgBtn{background:#24242a;border-color:#3a3a42;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+#tImgBtn svg{width:20px;height:20px}
+#tPend{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:#c9c8c2}
+#tPend[hidden]{display:none}
+#tPend img{width:44px;height:44px;object-fit:cover;border-radius:8px;background:#24242a}
+#tPend button{min-height:36px;background:transparent;color:#fff;border-color:#3a3a42;font-size:14px}
+.td.has-img{grid-template-columns:44px minmax(0,1fr) 64px}
+.tim{display:block;width:64px;height:64px;margin:6px 0;border-radius:8px;overflow:hidden;background:var(--line)}
+.tim img{width:100%;height:100%;object-fit:cover;display:block}
+.td.is-done .tim{opacity:.5}
+#tEImgRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tEImgRow img{width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--line)}
+#tEImgRow img:not([src]){display:none}
 #addDo input,#addDo select{background:#24242a;border-color:#3a3a42;color:#fff}
 #addDo input::placeholder{color:#8d8c86}
 #addDo button{min-width:96px}
@@ -179,7 +192,7 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
 #lAdd input{flex:1}
 @media(min-width:901px){.lbar .chips{display:none}}
 @media(max-width:900px){.col:not(.on){display:none}.col h2{display:none}#board{margin-top:6px}.lbar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lbar .chips button{flex:none;white-space:nowrap}}
-@media(max-width:760px){#addDo{grid-template-columns:minmax(0,1fr) auto}#addDo #tText{grid-column:1/-1}#addDo button{min-width:88px}}
+@media(max-width:760px){#addDo{grid-template-columns:minmax(0,1fr) auto auto}#addDo #tText{grid-column:1/-1}#addDo button{min-width:88px}#addDo #tImgBtn{min-width:0}}
 @media(max-width:600px){#mode{order:1;width:100%;margin:2px 0 0}#mode button{flex:1}.stats{order:2}#sync{order:3}#addDo{margin-top:12px;gap:8px}}
 @media(prefers-reduced-motion:no-preference){.card{transition:outline-color .3s}.ck::before{transition:background-color .25s,border-color .25s,box-shadow .25s}}
 </style>
@@ -203,9 +216,12 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
   <form id="addDo" class="do-only" autocomplete="off">
    <input id="tText" placeholder="要做什麼？（可連網址一起貼）" aria-label="項目內容" maxlength="300">
    <select id="tList" aria-label="加到哪個清單"></select>
+   <button type="button" id="tImgBtn" aria-label="附上圖片"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>圖片</button>
    <button class="pri" type="submit">加入</button>
+   <input type="file" id="tImgFile" accept="image/*" hidden>
   </form>
-  <p class="hint do-only">輸入後按 Enter 就存好了。點文字可以加日期、備註或改清單，點圓圈標記完成。</p>
+  <div id="tPend" class="do-only" hidden><img id="tPendImg" alt=""><span id="tPendMsg"></span><button type="button" id="tPendDel">移除圖片</button></div>
+  <p class="hint do-only">輸入後按 Enter 就存好了。要附圖可以按「圖片」，或直接 Ctrl+V 貼上、拖進來。點文字可以加日期、備註或改清單，點圓圈標記完成。</p>
   <p class="hint watch-only">貼上連結按 Enter 就存好了。截圖可以按「圖片」上傳，或直接 Ctrl+V 貼上、拖進來。片長、日期、筆記可之後點「編輯」補上。</p>
  </div>
 </header>
@@ -281,6 +297,8 @@ body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!im
   <label>清單<select id="tEList"></select></label>
   <label>日期（選填）<input id="tEDue" type="date"></label>
   <label class="full">備註<textarea id="tENote" maxlength="2000"></textarea></label>
+  <div class="full"><div id="tEImgRow"><img id="tEImg" alt=""><button type="button" id="tEImgBtn">加圖片</button><button type="button" id="tEImgDel" hidden>移除圖片</button></div></div>
+  <input type="file" id="tEImgFile" accept="image/*" hidden>
   <div class="drow"><button type="button" class="del" id="tEDel">刪除</button><span class="sp"></span><button type="button" id="tECancel">取消</button><button class="pri" type="submit">儲存</button></div>
  </form>
 </dialog>
@@ -448,18 +466,18 @@ function render(){
 // 圖片縮圖：先用本機快取，沒有的再向伺服器要（一次最多 3 張）
 const thFail=new Set(),thBusy=new Set(),thQ=[];
 function loadThumbs(){
- for(const el of $('list').querySelectorAll('img[data-img]:not([src])')){const id=el.dataset.img;if(!thBusy.has(id)&&!thFail.has(id)&&!thQ.includes(id))thQ.push(id)}
+ for(const el of document.querySelectorAll('img[data-img]:not([src])')){const id=el.dataset.img;if(!thBusy.has(id)&&!thFail.has(id)&&!thQ.includes(id))thQ.push(id)}
  while(thBusy.size<3&&thQ.length){
   const id=thQ.shift();thBusy.add(id);
   call('getImgThumb',id).then(d=>{
    if(!/^data:image\//.test(d))throw 0;
    thumbs.set(id,d);try{localStorage.setItem(TH+id,d)}catch{}
-   for(const el of $('list').querySelectorAll('img[data-img]'))if(el.dataset.img===id)el.src=d;
+   for(const el of document.querySelectorAll('img[data-img]'))if(el.dataset.img===id)el.src=d;
   }).catch(()=>thFail.add(id)).finally(()=>{thBusy.delete(id);loadThumbs()});
  }
 }
 function pruneThumbs(){
- try{const keep=new Set([...items.values()].map(x=>x.img).filter(Boolean));
+ try{const keep=new Set([...items.values(),...todos.values()].map(x=>x.img).filter(Boolean));
   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(TH)&&!keep.has(k.slice(TH.length)))localStorage.removeItem(k)}}catch{}
 }
 
@@ -652,13 +670,14 @@ $('fill').addEventListener('click',async()=>{
 /* ---------- 稍後做 ---------- */
 const allLists=()=>{const out=[...tlists];for(const x of todos.values())if(x.list&&!out.includes(x.list))out.push(x.list);return out};
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const driveUrl=id=>'https://drive.google.com/file/d/'+id+'/view';
 function todoRow(x){
- const t=today(),late=!x.done&&x.due&&x.due<=t;
+ const t=today(),late=!x.done&&x.due&&x.due<=t,th=x.img?thumbGet(x.img):'';
  const meta=[];
  if(x.due)meta.push(`<span class="${late?'due':''}">${late?(x.due<t?'逾期 ':'今天 '):''}${esc(x.due.slice(5).replace('-','/'))}</span>`);
  if(x.url)meta.push(`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(host(x.url)||'連結')}</a>`);
  if(x.note)meta.push(`<span class="nt">${esc(x.note)}</span>`);
- return `<li class="td${x.done?' is-done':''}"><button type="button" class="ck" data-ck="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done?'取消完成':'標記完成'}：${esc(x.text)}"></button><div class="tb"><button type="button" class="tt" data-te="${esc(x.id)}">${esc(x.text)}</button>${meta.length?`<div class="tm">${meta.join('')}</div>`:''}</div></li>`;
+ return `<li class="td${x.done?' is-done':''}${x.img?' has-img':''}"><button type="button" class="ck" data-ck="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done?'取消完成':'標記完成'}：${esc(x.text)}"></button><div class="tb"><button type="button" class="tt" data-te="${esc(x.id)}">${esc(x.text)}</button>${meta.length?`<div class="tm">${meta.join('')}</div>`:''}</div>${x.img?`<a class="tim" href="${esc(driveUrl(x.img))}" target="_blank" rel="noopener" aria-label="看大圖：${esc(x.text)}"><img ${th?`src="${esc(th)}"`:''} data-img="${esc(x.img)}" alt=""></a>`:''}</li>`;
 }
 function renderDo(){
  const L=allLists();if(!L.includes(ltab))ltab=L[0]||'';
@@ -672,6 +691,7 @@ function renderDo(){
   ${d.length?`<details class="donebox"><summary>已完成 ${d.length}</summary><ul class="todos">${d.slice(0,30).map(todoRow).join('')}</ul></details>`:''}</section>`}).join('')
   :'<div class="empty"><b>還沒有清單</b>按「管理清單」新增一個，例如待買。</div>';
  fillListSelect('tList',$('tList').dataset.touched?undefined:ltab);
+ loadThumbs();
 }
 function fillListSelect(id,val){
  const el=$(id);if(val===undefined)val=el.value;
@@ -686,7 +706,9 @@ $('lTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if
 
 $('addDo').addEventListener('submit',async e=>{
  e.preventDefault();
- const raw=$('tText').value.trim();if(!raw){$('tText').focus();return}
+ const raw=$('tText').value.trim();if(!raw){$('tText').focus();if(tPend)toast('輸入名稱再按加入');return}
+ if(tPend&&!tPend.id){toast('圖片還在上傳，稍等一下');return}
+ const img=tPend?tPend.id:'';
  const list=$('tList').value||allLists()[0];
  if(!list){toast('先按「管理清單」建立一個清單');return}
  const m=raw.match(/https?:\/\/\S+/i),url=m?normUrl(m[0]):'';
@@ -694,8 +716,8 @@ $('addDo').addEventListener('submit',async e=>{
  let text=m?raw.replace(m[0],'').replace(/\s+/g,' ').trim():raw;
  const needTitle=!text&&okUrl;
  if(!text)text=okUrl?host(okUrl):raw;
- const it={id:uid(),list,text,url:okUrl,note:'',due:'',done:false,created:Date.now(),doneAt:0};
- $('tText').value='';$('tText').focus();
+ const it={id:uid(),list,text,url:okUrl,note:'',due:'',done:false,created:Date.now(),doneAt:0,img};
+ $('tText').value='';$('tText').focus();tPend=null;setPend(null);
  if(list!==ltab&&!matchMedia('(min-width:901px)').matches){ltab=list}
  toast('已加入「'+list+'」');
  const saved=putT(it);
@@ -715,17 +737,77 @@ $('board').addEventListener('click',e=>{
 function openTEd(it){
  if(!it)return;tEditing=it;
  $('tEText').value=it.text;$('tEUrl').value=it.url||'';fillListSelect('tEList',it.list);$('tEDue').value=it.due||'';$('tENote').value=it.note||'';
+ tEImg={id:it.img||''};tENew=[];showTEImg();
  $('tDlg').showModal();
 }
 $('tEd').addEventListener('submit',e=>{
  e.preventDefault();if(!tEditing)return;
  const text=$('tEText').value.replace(/\s+/g,' ').trim();if(!text){toast('內容不可空白');return}
  const u=$('tEUrl').value.trim(),url=u?normUrl(u):'';if(url&&!host(url)){toast('連結看起來不對');return}
- putT({...tEditing,text,url,list:$('tEList').value,due:$('tEDue').value,note:$('tENote').value});
+ if(tEImg.busy){toast('圖片還在上傳，稍等一下');return}
+ putT({...tEditing,text,url,list:$('tEList').value,due:$('tEDue').value,note:$('tENote').value,img:tEImg.id});
+ tENew.filter(id=>id!==tEImg.id).forEach(discard);tENew=[];
  tEditing=null;$('tDlg').close();
 });
-$('tECancel').addEventListener('click',()=>{tEditing=null;$('tDlg').close()});
-$('tEDel').addEventListener('click',async()=>{if(!tEditing)return;const id=tEditing.id;tEditing=null;$('tDlg').close();const it=await dropT(id);undoFn=()=>putT(it);toast('已刪除',true)});
+$('tECancel').addEventListener('click',()=>$('tDlg').close());
+// 取消或按 Esc：這次上傳但沒存的圖片丟掉
+$('tDlg').addEventListener('close',()=>{if(tEditing){tENew.forEach(discard);tENew=[];tEditing=null}});
+$('tEDel').addEventListener('click',async()=>{if(!tEditing)return;const id=tEditing.id;tENew.forEach(discard);tENew=[];tEditing=null;$('tDlg').close();const it=await dropT(id);undoFn=()=>putT(it);toast('已刪除',true)});
+
+// 稍後做的圖片：每個項目一張，選好就先上傳，存檔時只記檔案 ID
+let tPend=null,tEImg={id:''},tENew=[];
+const discard=id=>{if(IMG_ID.test(id||''))call('discardImage',id).catch(()=>{})};
+const pickImg=files=>[...(files||[])].find(f=>/^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name||''));
+async function upOne(file){
+ const {full,prev}=await shrink(file);
+ const r=await call('uploadImage',full);
+ if(!r||!IMG_ID.test(r.id))throw new Error('上傳沒有成功');
+ thumbs.set(r.id,prev);try{localStorage.setItem(TH+r.id,prev)}catch{}
+ return r.id;
+}
+function setPend(p){
+ if(tPend&&tPend.id)discard(tPend.id);
+ tPend=p;$('tPend').hidden=!p;
+ if(p){$('tPendImg').src=p.prev||'';$('tPendMsg').textContent=p.id?'圖片已附上，輸入名稱後按加入':'圖片上傳中…'}
+}
+async function attachPend(file){
+ if(!file)return;
+ const tok={};setPend({tok});
+ try{const {prev}=await shrink(file);if(tPend?.tok===tok){tPend.prev=prev;$('tPendImg').src=prev}
+  const id=await upOne(file);
+  if(tPend?.tok===tok){tPend.id=id;$('tPendMsg').textContent='圖片已附上，輸入名稱後按加入'}else discard(id);
+ }catch(e){if(tPend?.tok===tok){tPend=null;$('tPend').hidden=true}toast('圖片上傳失敗：'+((e&&e.message)||e))}
+ $('tText').focus();
+}
+$('tPendDel').addEventListener('click',()=>{setPend(null);$('tText').focus()});
+$('tImgBtn').addEventListener('click',()=>$('tImgFile').click());
+$('tImgFile').addEventListener('change',e=>{attachPend(pickImg(e.target.files));e.target.value=''});
+function showTEImg(){
+ const id=tEImg.id,th=id?thumbGet(id):'';
+ if(th)$('tEImg').src=th;else $('tEImg').removeAttribute('src');
+ $('tEImgBtn').textContent=tEImg.busy?'上傳中…':id?'換一張':'加圖片';$('tEImgBtn').disabled=!!tEImg.busy;
+ $('tEImgDel').hidden=!id||!!tEImg.busy;
+ if(id&&!th)call('getImgThumb',id).then(d=>{if(/^data:image\//.test(d)){thumbs.set(id,d);if(tEImg.id===id)$('tEImg').src=d}}).catch(()=>{});
+}
+async function setTEImg(file){
+ if(!file||tEImg.busy)return;
+ tEImg={...tEImg,busy:true};showTEImg();
+ try{const id=await upOne(file);tENew.push(id);if(tEditing)tEImg={id};else discard(id)}
+ catch(e){tEImg={id:tEImg.id};toast('圖片上傳失敗：'+((e&&e.message)||e))}
+ showTEImg();
+}
+$('tEImgBtn').addEventListener('click',()=>$('tEImgFile').click());
+$('tEImgFile').addEventListener('change',e=>{setTEImg(pickImg(e.target.files));e.target.value=''});
+$('tEImgDel').addEventListener('click',()=>{tEImg={id:''};showTEImg()});
+// 稍後做模式：貼上或拖進來的圖片，附到新增項目（編輯視窗開著時換成該項目的圖）
+const doTarget=()=>mode==='do'&&![...document.querySelectorAll('dialog')].some(d=>d.open&&d.id!=='tDlg');
+const doImg=file=>{if($('tDlg').open)setTEImg(file);else attachPend(file)};
+document.addEventListener('paste',e=>{
+ if(!doTarget()||document.activeElement===$('nbInput'))return;
+ const f=pickImg(e.clipboardData?.files);if(f){e.preventDefault();doImg(f)}
+});
+document.addEventListener('dragover',e=>{if(hasFiles(e)&&doTarget()){e.preventDefault()}});
+document.addEventListener('drop',e=>{if(hasFiles(e)&&doTarget()){e.preventDefault();doImg(pickImg(e.dataTransfer.files))}});
 
 function renderLists(){
  const all=[...todos.values()];
