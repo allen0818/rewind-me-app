@@ -68,7 +68,7 @@ main{padding-top:20px;padding-bottom:60px}
 .tile.has-img svg{opacity:.85}
 .tile .mins{font:600 13px/1 Archivo,sans-serif}
 .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
-.title{font-weight:700;font-size:17px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+.title{font-weight:700;font-size:17px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .title:hover{text-decoration:underline}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
 .meta .c{color:var(--ink);font-weight:500}
@@ -339,7 +339,7 @@ function card(it){
  return `<article class="card" id="c-${esc(it.id)}">
  ${tile(it,href)}
  <div class="body">
-  <a class="title" href="${href}" target="_blank" rel="noopener">${esc(it.title||(it.img?'圖片 '+new Date(it.created).toLocaleDateString('zh-TW'):it.url))}</a>
+  <a class="title" href="${href}" target="_blank" rel="noopener" title="${esc(it.title||'')}">${esc(it.title||(it.img?'圖片 '+new Date(it.created).toLocaleDateString('zh-TW'):it.url))}</a>
   <div class="meta"><span class="c">${esc(it.cat||'未分類')}</span>${it.author?`<span>${esc(it.author)}</span>`:''}${it.pri?`<span class="stars" title="優先度">${'●'.repeat(it.pri)}</span>`:''}${tags?`<span>${tags}</span>`:''}${it.plan?`<span class="${late?'due':''}">${late?(it.plan<t?'逾期 ':'今天 '):'排定 '}${esc(it.plan.slice(5).replace('-','/'))}</span>`:''}<span>${it.status==='done'&&it.watched?'看完於 '+new Date(it.watched).toLocaleDateString('zh-TW'):'加入於 '+new Date(it.created).toLocaleDateString('zh-TW')}</span></div>
   ${it.note?`<div class="note">${noteHtml(it)}</div>`:''}
   <div class="acts">
