@@ -343,9 +343,9 @@ const thumbGet=id=>{if(thumbs.has(id))return thumbs.get(id);try{const v=localSto
 const thumbOf=it=>{if(/^https:\/\/\S+$/i.test(it.thumb||''))return it.thumb;const id=ytId(it.url);return id&&/^[\w-]{6,20}$/.test(id)?'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg':''};
 const normUrl=s=>{s=(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return s.replace(/^http:/i,'https:')};
 
-const TABS=[['todo','待看'],['review','想回顧'],['done','已看完'],['all','全部']];
+const TABS=[['all','全部'],['todo','待看'],['review','想回顧'],['done','已看完']];
 
-let items=new Map(), cats=[], note='', view='todo', cat='', undoFn=null, editing=null, tTimer=0;
+let items=new Map(), cats=[], note='', view='all', cat='', undoFn=null, editing=null, tTimer=0;
 let todos=new Map(), tlists=[], mode='watch', ltab='', tEditing=null;
 try{const v=JSON.parse(localStorage.getItem('remindme.view')||'{}');if(v.view)view=v.view;if(v.sort)$('sort').value=v.sort;if(v.mode==='do')mode='do';if(v.lt)ltab=v.lt}catch{}
 document.body.dataset.mode=mode;
@@ -396,10 +396,12 @@ function matches(it){
 }
 function sorted(arr){
  const s=$('sort').value;
- return arr.sort((a,b)=>s==='pri'?(b.pri-a.pri)||(b.created-a.created)
+ // 「全部」裡已看完的排最後，還沒看的不會被擠到後面
+ const last=x=>view==='all'&&x.status==='done'?1:0;
+ return arr.sort((a,b)=>(last(a)-last(b))||(s==='pri'?(b.pri-a.pri)||(b.created-a.created)
   :s==='plan'?((a.plan||'9999')<(b.plan||'9999')?-1:(a.plan||'9999')>(b.plan||'9999')?1:b.created-a.created)
   :s==='short'?((+a.mins||9999)-(+b.mins||9999))
-  :b.created-a.created);
+  :b.created-a.created));
 }
 
 const PLAY='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ffffff2e"/><circle cx="17" cy="17" r="12.5" fill="#fff"/><path d="M14 11.5v11l9-5.5z" fill="currentColor"/></svg>';
