@@ -146,7 +146,48 @@ dialog label[hidden]{display:none}
  .acts{gap:5px;padding-top:2px}
  .acts button{min-height:34px;font-size:13px;padding:0 9px;border-radius:8px}
 }
-@media(prefers-reduced-motion:no-preference){.card{transition:outline-color .3s}}
+/* 模式切換：稍後看／稍後做 */
+body[data-mode=do] .watch-only,body:not([data-mode=do]) .do-only{display:none!important}
+#mode{display:flex;border:1px solid #3a3a42;border-radius:12px;padding:3px;gap:3px;margin-left:8px}
+#mode button{min-height:38px;border:0;border-radius:9px;background:transparent;color:#c9c8c2;font-weight:700;padding:0 14px}
+#mode button[aria-pressed=true]{background:var(--band-ink);color:var(--band)}
+#addDo{margin-top:18px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) auto;gap:10px}
+#addDo input,#addDo select{background:#24242a;border-color:#3a3a42;color:#fff}
+#addDo input::placeholder{color:#8d8c86}
+#addDo button{min-width:96px}
+/* 稍後做：清單欄 */
+.lbar{display:flex;gap:10px;align-items:center}
+.lbar .chips{margin:0;flex:1}
+.lbar .mg{min-height:36px;border-radius:999px;font-size:14px;padding:0 12px;border-style:dashed;color:var(--mute);margin-left:auto}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 32px;margin-top:14px}
+.col h2{margin:0;padding-top:10px;border-top:3px solid var(--ink);font:800 22px/1.2 Archivo,"Noto Sans TC",sans-serif;display:flex;align-items:baseline;gap:8px}
+.col h2 span{font:600 15px/1 Archivo,sans-serif;color:var(--mute)}
+.todos{list-style:none;margin:6px 0 0;padding:0}
+.td{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;border-bottom:1px solid var(--line);padding:4px 0}
+.ck{width:44px;min-height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center;border-radius:50%}
+.ck::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);box-sizing:border-box}
+.ck[aria-pressed=true]::before{background:var(--rec);border-color:var(--rec);box-shadow:0 0 0 5px #ff3b1f33}
+.tb{padding:9px 0 8px;display:flex;flex-direction:column;gap:2px}
+.tt{min-height:0;border:0;background:none;padding:0;text-align:left;font-size:16px;line-height:1.45;overflow-wrap:anywhere;border-radius:4px}
+.td.is-done .tt{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--rec);text-decoration-thickness:2px}
+.tm{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 12px}
+.tm a{color:var(--mute)}
+.tm .due{color:var(--rec);font-weight:700}
+.tm .nt{white-space:pre-wrap;overflow-wrap:anywhere;width:100%}
+.none{color:var(--mute);font-size:14px;margin:12px 0}
+.donebox{margin-top:8px;font-size:14px}
+.donebox summary{cursor:pointer;color:var(--mute);min-height:40px;display:flex;align-items:center;width:max-content}
+#lList{display:grid;gap:8px;grid-column:1/-1;max-height:50vh;overflow:auto}
+#lList .row{display:flex;gap:8px;align-items:center}
+#lList .row input{flex:1}
+#lList .n{font-size:13px;color:var(--mute);white-space:nowrap}
+#lAdd{grid-column:1/-1;display:flex;gap:8px}
+#lAdd input{flex:1}
+@media(min-width:901px){.lbar .chips{display:none}}
+@media(max-width:900px){.col:not(.on){display:none}.col h2{display:none}#board{margin-top:6px}.lbar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lbar .chips button{flex:none;white-space:nowrap}}
+@media(max-width:760px){#addDo{grid-template-columns:minmax(0,1fr) auto}#addDo #tText{grid-column:1/-1}#addDo button{min-width:88px}}
+@media(max-width:600px){#mode{order:1;width:100%;margin:2px 0 0}#mode button{flex:1}.stats{order:2}#sync{order:3}#addDo{margin-top:12px;gap:8px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:outline-color .3s}.ck::before{transition:background-color .25s,border-color .25s,box-shadow .25s}}
 </style>
 </head>
 <body>
@@ -154,24 +195,35 @@ dialog label[hidden]{display:none}
  <div class="wrap">
   <div class="top">
    <h1><span class="dot"></span>Rewind me</h1>
+   <div id="mode" role="group" aria-label="切換模式"><button type="button" data-mode="watch" aria-pressed="true">稍後看</button><button type="button" data-mode="do" aria-pressed="false">稍後做</button></div>
    <button type="button" id="shareBtn">分享 App</button>
-   <div class="stats"><div><b id="nTodo">0</b>待看</div><div><b id="nMins">0</b>分鐘片量</div><div><b id="nDone">0</b>本月看完</div></div>
+   <div class="stats"><div><b id="nTodo">0</b><span id="l1">待看</span></div><div><b id="nMins">0</b><span id="l2">分鐘片量</span></div><div><b id="nDone">0</b><span id="l3">本月看完</span></div></div>
    <div id="sync">讀取中…</div>
   </div>
-  <form id="add" autocomplete="off">
+  <form id="add" class="watch-only" autocomplete="off">
    <input id="aUrl" placeholder="貼上影片連結（可連標題一起貼）" aria-label="影片連結" inputmode="url">
    <input id="aTitle" placeholder="標題（選填）" aria-label="標題">
    <select id="aCat" aria-label="分類"></select>
    <div class="btns"><button type="button" id="imgBtn" aria-label="上傳圖片"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>圖片</button><button class="pri" type="submit">加入</button></div>
    <input type="file" id="imgFile" accept="image/*" multiple hidden>
   </form>
-  <p class="hint">貼上連結按 Enter 就存好了。截圖可以按「圖片」上傳，或直接 Ctrl+V 貼上、拖進來。片長、日期、筆記可之後點「編輯」補上。</p>
+  <form id="addDo" class="do-only" autocomplete="off">
+   <input id="tText" placeholder="要做什麼？（可連網址一起貼）" aria-label="項目內容" maxlength="300">
+   <select id="tList" aria-label="加到哪個清單"></select>
+   <button class="pri" type="submit">加入</button>
+  </form>
+  <p class="hint do-only">輸入後按 Enter 就存好了。點文字可以加日期、備註或改清單，點圓圈標記完成。</p>
+  <p class="hint watch-only">貼上連結按 Enter 就存好了。截圖可以按「圖片」上傳，或直接 Ctrl+V 貼上、拖進來。片長、日期、筆記可之後點「編輯」補上。</p>
  </div>
 </header>
 
 <main class="band">
  <div class="wrap">
-  <div class="bar">
+  <section id="doView" class="do-only" aria-label="稍後做">
+   <div class="lbar"><div class="chips" id="lTabs"></div><button type="button" class="mg" id="lMgBtn">管理清單</button></div>
+   <div id="board"></div>
+  </section>
+  <div class="bar watch-only">
    <div class="tabs" id="tabs"></div>
    <input id="q" type="search" placeholder="搜尋標題、筆記、標籤" aria-label="搜尋">
    <select id="sort" aria-label="排序">
@@ -182,21 +234,21 @@ dialog label[hidden]{display:none}
    </select>
    <button id="pick" type="button">隨機挑一部</button>
   </div>
-  <div class="chips" id="cats-f"></div>
-  <div id="list"></div>
+  <div class="chips watch-only" id="cats-f"></div>
+  <div id="list" class="watch-only"></div>
 
-  <section id="noteBox" aria-labelledby="nbH">
+  <section id="noteBox" class="do-only" aria-labelledby="nbH">
    <div class="nh"><h2 id="nbH"><span class="dot"></span>給自己的話</h2><button type="button" id="nbEdit">編輯</button></div>
    <p id="nbText"></p>
    <div id="nbForm" hidden>
-    <textarea id="nbInput" maxlength="5000" aria-label="給自己的話" placeholder="例如：為什麼要留這些影片、想從中得到什麼、看完要做到的事…"></textarea>
+    <textarea id="nbInput" maxlength="5000" aria-label="給自己的話" placeholder="例如：這陣子的目標、想養成的習慣、做完清單後想犒賞自己的事…"></textarea>
     <div class="drow"><span class="sp"></span><button type="button" id="nbCancel">取消</button><button type="button" class="pri" id="nbSave">儲存</button></div>
    </div>
   </section>
 
   <footer id="foot">
    <a id="sheetLink" href="#" target="_blank" rel="noopener" hidden>開啟試算表（資料與備份）</a>
-   <button type="button" id="fill">補抓標題、縮圖</button>
+   <button type="button" id="fill" class="watch-only">補抓標題、縮圖</button>
   </footer>
  </div>
 </main>
@@ -238,6 +290,28 @@ dialog label[hidden]{display:none}
  </form>
 </dialog>
 
+<dialog id="tDlg">
+ <form id="tEd" method="dialog">
+  <h2>編輯項目</h2>
+  <label class="full">內容<input id="tEText" maxlength="300"></label>
+  <label class="full">連結（選填）<input id="tEUrl" inputmode="url"></label>
+  <label>清單<select id="tEList"></select></label>
+  <label>日期（選填）<input id="tEDue" type="date"></label>
+  <label class="full">備註<textarea id="tENote" maxlength="2000"></textarea></label>
+  <div class="drow"><button type="button" class="del" id="tEDel">刪除</button><span class="sp"></span><button type="button" id="tECancel">取消</button><button class="pri" type="submit">儲存</button></div>
+ </form>
+</dialog>
+
+<dialog id="lDlg">
+ <form id="lF" method="dialog">
+  <h2>管理清單</h2>
+  <div id="lAdd"><input id="lNew" placeholder="新清單名稱，例如待讀" maxlength="30" aria-label="新清單名稱"><button type="button" class="pri" id="lAddBtn">新增</button></div>
+  <div id="lList"></div>
+  <p class="full" style="margin:0;font-size:13px;color:var(--mute)">直接修改名稱後按 Enter 即可改名，裡面的項目會一起更新。清單要先清空（包含已完成的項目）才能刪除。</p>
+  <div class="drow"><span class="sp"></span><button type="button" id="lClose">完成</button></div>
+ </form>
+</dialog>
+
 <div id="toast" hidden role="status"><span id="tMsg"></span><button type="button" id="tUndo">復原</button></div>
 
 <script>
@@ -270,11 +344,13 @@ const normUrl=s=>{s=(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s
 
 const TABS=[['todo','待看'],['review','想回顧'],['done','已看完'],['all','全部']];
 
-let items=new Map(), cats=[], note='', view='todo', cat='', db=null, col=null, base='', lastDel=null, editing=null, tTimer=0;
-try{const v=JSON.parse(localStorage.getItem('remindme.view')||'{}');if(v.view)view=v.view;if(v.sort)$('sort').value=v.sort}catch{}
+let items=new Map(), cats=[], note='', view='todo', cat='', undoFn=null, editing=null, tTimer=0;
+let todos=new Map(), tlists=[], mode='watch', ltab='', tEditing=null;
+try{const v=JSON.parse(localStorage.getItem('remindme.view')||'{}');if(v.view)view=v.view;if(v.sort)$('sort').value=v.sort;if(v.mode==='do')mode='do';if(v.lt)ltab=v.lt}catch{}
+document.body.dataset.mode=mode;
 
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]));localStorage.setItem(LS+'.cats',JSON.stringify(cats));localStorage.setItem(LS+'.note',note)}catch{}};
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...items.values()]));localStorage.setItem(LS+'.cats',JSON.stringify(cats));localStorage.setItem(LS+'.note',note);localStorage.setItem(LS+'.todos',JSON.stringify([...todos.values()]));localStorage.setItem(LS+'.lists',JSON.stringify(tlists))}catch{}};
 // 管理的分類＋影片上出現但不在清單裡的分類（例如匯入的）
 const allCats=()=>{const out=[...cats];for(const x of items.values())if(x.cat&&!out.includes(x.cat))out.push(x.cat);return out};
 const setSync=t=>$('sync').textContent=t;
@@ -283,9 +359,11 @@ let pending=0;
 const run=async(fn,arg,fail)=>{pending++;setSync('儲存中…');try{await call(fn,arg);return true}catch(e){toast(fail);return false}finally{if(--pending===0)setSync(okMsg())}};
 const put=async it=>{it.updated=Date.now();items.set(it.id,it);render();cache();await run('saveItem',it,'儲存失敗，請檢查網路後重新整理')};
 const drop=async id=>{const it=items.get(id);items.delete(id);render();cache();await run('deleteItem',id,'刪除失敗，請重新整理');return it};
+const putT=async it=>{it.updated=Date.now();todos.set(it.id,it);render();cache();await run('saveTodo',it,'儲存失敗，請檢查網路後重新整理')};
+const dropT=async id=>{const it=todos.get(id);todos.delete(id);render();cache();await run('deleteTodo',id,'刪除失敗，請重新整理');return it};
 async function load(){
  if(pending)return;
- try{const [arr,cs,nt]=await Promise.all([call('getItems'),call('getCats'),call('getNote')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;if($('nbForm').hidden)note=nt;render();renderNote();cache();pruneThumbs();setSync(okMsg())}
+ try{const [arr,cs,nt,td,tl]=await Promise.all([call('getItems'),call('getCats'),call('getNote'),call('getTodos'),call('getTodoLists')]);if(pending)return;items=new Map(arr.map(x=>[x.id,x]));cats=cs;todos=new Map(td.map(x=>[x.id,x]));tlists=tl;if($('nbForm').hidden)note=nt;render();renderNote();cache();pruneThumbs();setSync(okMsg())}
  catch(e){setSync('讀取試算表失敗：'+(e&&e.message||e))}
 }
 
@@ -300,7 +378,7 @@ async function enrich(id,saved){
  return ch;
 }
 
-function toast(msg,undo){$('tMsg').textContent=msg;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,undo?7000:3500)}
+function toast(msg,undo){if(!undo)undoFn=null;$('tMsg').textContent=msg;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,undo?7000:3500)}
 
 function noteHtml(it){
  const id=ytId(it.url);let s=esc(it.note);
@@ -372,12 +450,16 @@ function render(){
   if(o.length)where='「'+esc(cat)+'」的影片在'+o.map(([l,c])=>'「'+l+'」有 '+c+' 部').join('、')+'。';}
  $('list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${EMPTY_SVG}<b>${all.length&&view!=='all'&&cnt(view)?'沒有符合條件的影片':e[0]}</b>${where||(all.length&&cnt(view)?'試著清掉搜尋或分類篩選。':e[1])}</div>`;
  loadThumbs();
- const todo=all.filter(x=>x.status==='todo');
- $('nTodo').textContent=todo.length;
- $('nMins').textContent=todo.reduce((s,x)=>s+(+x.mins||0),0);
- const t=today().slice(0,7);
- $('nDone').textContent=all.filter(x=>x.status==='done'&&x.watched&&new Date(x.watched).toLocaleDateString('sv').slice(0,7)===t).length;
- try{localStorage.setItem('remindme.view',JSON.stringify({view,sort:$('sort').value}))}catch{}
+ renderDo();
+ const mon=today().slice(0,7),inMon=ts=>ts&&new Date(ts).toLocaleDateString('sv').slice(0,7)===mon;
+ let st;
+ if(mode==='do'){const td=[...todos.values()],open=td.filter(x=>!x.done);
+  st=[[open.length,'未完成'],[open.filter(x=>x.due&&x.due<=today()).length,'到期'],[td.filter(x=>x.done&&inMon(x.doneAt)).length,'本月完成']]}
+ else{const todo=all.filter(x=>x.status==='todo');
+  st=[[todo.length,'待看'],[todo.reduce((s,x)=>s+(+x.mins||0),0),'分鐘片量'],[all.filter(x=>x.status==='done'&&inMon(x.watched)).length,'本月看完']]}
+ [['nTodo','l1'],['nMins','l2'],['nDone','l3']].forEach(([n,l],i)=>{$(n).textContent=st[i][0];$(l).textContent=st[i][1]});
+ for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ try{localStorage.setItem('remindme.view',JSON.stringify({view,sort:$('sort').value,mode,lt:ltab}))}catch{}
 }
 
 // 圖片縮圖：先用本機快取，沒有的再向伺服器要（一次最多 3 張）
@@ -434,7 +516,7 @@ async function addImages(files){
 }
 $('imgBtn').addEventListener('click',()=>$('imgFile').click());
 $('imgFile').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)addImages([...f]);e.target.value=''});
-const anyOpen=()=>[...document.querySelectorAll('dialog')].some(d=>d.open);
+const anyOpen=()=>mode!=='watch'||[...document.querySelectorAll('dialog')].some(d=>d.open);
 document.addEventListener('paste',e=>{
  if(anyOpen()||document.activeElement===$('nbInput'))return;
  const f=[...(e.clipboardData?.files||[])].filter(x=>/^image\//.test(x.type));
@@ -504,8 +586,8 @@ $('ed').addEventListener('submit',e=>{
  editing=null;$('dlg').close();
 });
 $('eCancel').addEventListener('click',()=>{editing=null;$('dlg').close()});
-$('eDel').addEventListener('click',async()=>{if(!editing)return;const id=editing.id;editing=null;$('dlg').close();lastDel=await drop(id);toast('已刪除',true)});
-$('tUndo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').hidden=true});
+$('eDel').addEventListener('click',async()=>{if(!editing)return;const id=editing.id;editing=null;$('dlg').close();const it=await drop(id);undoFn=()=>put(it);toast('已刪除',true)});
+$('tUndo').addEventListener('click',()=>{if(undoFn){undoFn();undoFn=null}$('toast').hidden=true});
 
 
 function fillCatSelect(id,val){
@@ -565,7 +647,7 @@ $('catClose').addEventListener('click',()=>{catTarget=null;$('catDlg').close()})
 
 function renderNote(){
  const p=$('nbText');
- p.textContent=note||'還沒寫。按「編輯」寫下你為什麼要留這些影片、想從中得到什麼。';
+ p.textContent=note||'還沒寫。按「編輯」寫下想提醒自己的話，例如這陣子的目標、想養成的習慣。';
  p.classList.toggle('blank',!note);
 }
 const noteEdit=on=>{$('nbForm').hidden=!on;$('nbText').hidden=on;$('nbEdit').hidden=on;if(on){$('nbInput').value=note;$('nbInput').focus()}};
@@ -584,6 +666,118 @@ $('fill').addEventListener('click',async()=>{
  b.disabled=false;b.textContent='補抓標題、縮圖';toast('補上 '+n+' 部影片的資訊');
 });
 
+/* ---------- 稍後做 ---------- */
+const allLists=()=>{const out=[...tlists];for(const x of todos.values())if(x.list&&!out.includes(x.list))out.push(x.list);return out};
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function todoRow(x){
+ const t=today(),late=!x.done&&x.due&&x.due<=t;
+ const meta=[];
+ if(x.due)meta.push(`<span class="${late?'due':''}">${late?(x.due<t?'逾期 ':'今天 '):''}${esc(x.due.slice(5).replace('-','/'))}</span>`);
+ if(x.url)meta.push(`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(host(x.url)||'連結')}</a>`);
+ if(x.note)meta.push(`<span class="nt">${esc(x.note)}</span>`);
+ return `<li class="td${x.done?' is-done':''}"><button type="button" class="ck" data-ck="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done?'取消完成':'標記完成'}：${esc(x.text)}"></button><div class="tb"><button type="button" class="tt" data-te="${esc(x.id)}">${esc(x.text)}</button>${meta.length?`<div class="tm">${meta.join('')}</div>`:''}</div></li>`;
+}
+function renderDo(){
+ const L=allLists();if(!L.includes(ltab))ltab=L[0]||'';
+ const all=[...todos.values()];
+ const open=l=>all.filter(x=>x.list===l&&!x.done).sort((a,b)=>((a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:b.created-a.created));
+ const done=l=>all.filter(x=>x.list===l&&x.done).sort((a,b)=>b.doneAt-a.doneAt);
+ $('lTabs').innerHTML=L.map(l=>`<button type="button" data-lt="${esc(l)}" aria-pressed="${l===ltab}">${esc(l)} <small>${open(l).length}</small></button>`).join('');
+ $('board').innerHTML=L.length?L.map(l=>{const o=open(l),d=done(l);
+  return `<section class="col${l===ltab?' on':''}"><h2>${esc(l)}<span>${o.length}</span></h2>
+  ${o.length?`<ul class="todos">${o.map(todoRow).join('')}</ul>`:`<p class="none">${d.length?'全部完成了。':'在上面輸入，存進「'+esc(l)+'」。'}</p>`}
+  ${d.length?`<details class="donebox"><summary>已完成 ${d.length}</summary><ul class="todos">${d.slice(0,30).map(todoRow).join('')}</ul></details>`:''}</section>`}).join('')
+  :'<div class="empty"><b>還沒有清單</b>按「管理清單」新增一個，例如待買。</div>';
+ fillListSelect('tList',$('tList').dataset.touched?undefined:ltab);
+}
+function fillListSelect(id,val){
+ const el=$(id);if(val===undefined)val=el.value;
+ const L=allLists();if(val&&!L.includes(val))L.push(val);
+ el.innerHTML=L.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');
+ el.value=val||L[0]||'';
+}
+$('tList').addEventListener('change',e=>{e.target.dataset.touched=1});
+function setMode(m){mode=m;document.body.dataset.mode=m;render();(m==='do'?$('tText'):$('aUrl')).focus({preventScroll:true})}
+$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b&&b.dataset.mode!==mode)setMode(b.dataset.mode)});
+$('lTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(!b)return;ltab=b.dataset.lt;delete $('tList').dataset.touched;render()});
+
+$('addDo').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const raw=$('tText').value.trim();if(!raw){$('tText').focus();return}
+ const list=$('tList').value||allLists()[0];
+ if(!list){toast('先按「管理清單」建立一個清單');return}
+ const m=raw.match(/https?:\/\/\S+/i),url=m?normUrl(m[0]):'';
+ const okUrl=url&&host(url)?url:'';
+ let text=m?raw.replace(m[0],'').replace(/\s+/g,' ').trim():raw;
+ const needTitle=!text&&okUrl;
+ if(!text)text=okUrl?host(okUrl):raw;
+ const it={id:uid(),list,text,url:okUrl,note:'',due:'',done:false,created:Date.now(),doneAt:0};
+ $('tText').value='';$('tText').focus();
+ if(list!==ltab&&!matchMedia('(min-width:901px)').matches){ltab=list}
+ toast('已加入「'+list+'」');
+ const saved=putT(it);
+ if(needTitle){const meta=call('getMeta',okUrl).catch(()=>({}));await saved;const mt=await meta;const cur=todos.get(it.id);if(mt&&mt.title&&cur&&cur.text===text)putT({...cur,text:mt.title.slice(0,300)})}
+});
+
+$('board').addEventListener('click',e=>{
+ const ck=e.target.closest('[data-ck]');
+ if(ck){const it=todos.get(ck.dataset.ck);if(!it)return;
+  if(it.done){putT({...it,done:false,doneAt:0});return}
+  ck.setAttribute('aria-pressed','true');ck.closest('.td').classList.add('is-done');
+  setTimeout(()=>putT({...it,done:true,doneAt:Date.now()}),reduceMotion()?0:450);
+  setTimeout(()=>{undoFn=()=>putT({...it});toast('完成「'+it.text.slice(0,20)+'」',true)},0);
+  return}
+ const te=e.target.closest('[data-te]');if(te)openTEd(todos.get(te.dataset.te));
+});
+function openTEd(it){
+ if(!it)return;tEditing=it;
+ $('tEText').value=it.text;$('tEUrl').value=it.url||'';fillListSelect('tEList',it.list);$('tEDue').value=it.due||'';$('tENote').value=it.note||'';
+ $('tDlg').showModal();
+}
+$('tEd').addEventListener('submit',e=>{
+ e.preventDefault();if(!tEditing)return;
+ const text=$('tEText').value.replace(/\s+/g,' ').trim();if(!text){toast('內容不可空白');return}
+ const u=$('tEUrl').value.trim(),url=u?normUrl(u):'';if(url&&!host(url)){toast('連結看起來不對');return}
+ putT({...tEditing,text,url,list:$('tEList').value,due:$('tEDue').value,note:$('tENote').value});
+ tEditing=null;$('tDlg').close();
+});
+$('tECancel').addEventListener('click',()=>{tEditing=null;$('tDlg').close()});
+$('tEDel').addEventListener('click',async()=>{if(!tEditing)return;const id=tEditing.id;tEditing=null;$('tDlg').close();const it=await dropT(id);undoFn=()=>putT(it);toast('已刪除',true)});
+
+function renderLists(){
+ const all=[...todos.values()];
+ $('lList').innerHTML=allLists().map(l=>{const n=all.filter(x=>x.list===l).length;return `<div class="row"><input value="${esc(l)}" data-old="${esc(l)}" maxlength="30" aria-label="清單名稱"><span class="n">${n} 項</span><button type="button" class="del" data-ldel="${esc(l)}" data-n="${n}">刪除</button></div>`}).join('')||'<p style="margin:0;color:var(--mute)">還沒有清單，在上面新增一個吧。</p>';
+}
+async function lCall(fn,...a){try{tlists=await call(fn,...a);cache();return true}catch(e){toast((e&&e.message)||'清單更新失敗');return false}}
+$('lMgBtn').addEventListener('click',()=>{renderLists();$('lDlg').showModal()});
+async function addListUI(){
+ const name=$('lNew').value.replace(/\s+/g,' ').trim();if(!name)return;
+ if(allLists().includes(name)){toast('已經有這個清單');return}
+ if(await lCall('addTodoList',name)){$('lNew').value='';ltab=name;render();renderLists();toast('已新增「'+name+'」')}
+}
+$('lAddBtn').addEventListener('click',addListUI);
+$('lNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addListUI()}});
+$('lList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.old!==undefined){e.preventDefault();e.target.blur()}});
+$('lList').addEventListener('change',async e=>{
+ const el=e.target,from=el.dataset.old,to=el.value.replace(/\s+/g,' ').trim();
+ if(from===undefined||to===from)return;
+ if(!to){el.value=from;toast('名稱不可空白');return}
+ if(allLists().includes(to)){el.value=from;toast('已經有「'+to+'」這個清單');return}
+ setSync('更新清單中…');
+ if(await lCall('renameTodoList',from,to)){
+  for(const [k,x] of todos)if(x.list===from)todos.set(k,{...x,list:to});
+  if(ltab===from)ltab=to;render();renderLists();cache();toast('已改名為「'+to+'」');
+ }
+ setSync(okMsg());
+});
+$('lList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-ldel]');if(!b)return;
+ if(+b.dataset.n){toast('「'+b.dataset.ldel+'」裡還有 '+b.dataset.n+' 項，請先刪除或移到其他清單');return}
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確定刪除？';return}
+ if(await lCall('deleteTodoList',b.dataset.ldel)){render();renderLists();toast('已刪除「'+b.dataset.ldel+'」')}
+});
+$('lClose').addEventListener('click',()=>$('lDlg').close());
+
 const setShort=v=>{$('shShort').value=v;$('shLine').href='https://line.me/R/share?text='+encodeURIComponent('Rewind me '+(v||$('shFull').value));$('shMake').hidden=!!v};
 $('shareBtn').addEventListener('click',async()=>{
  $('shDlg').showModal();
@@ -599,7 +793,7 @@ $('shCopy').addEventListener('click',()=>copy('shShort'));
 $('shCopyFull').addEventListener('click',()=>copy('shFull'));
 $('shClose').addEventListener('click',()=>$('shDlg').close());
 
-try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x));cats=JSON.parse(localStorage.getItem(LS+'.cats')||'[]');note=localStorage.getItem(LS+'.note')||''}catch{}
+try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(x=>items.set(x.id,x));cats=JSON.parse(localStorage.getItem(LS+'.cats')||'[]');note=localStorage.getItem(LS+'.note')||'';JSON.parse(localStorage.getItem(LS+'.todos')||'[]').forEach(x=>todos.set(x.id,x));tlists=JSON.parse(localStorage.getItem(LS+'.lists')||'["待訪","待買","待辦"]')}catch{}
 render();
 renderNote();
 load();

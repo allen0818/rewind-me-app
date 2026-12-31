@@ -1,6 +1,6 @@
 # Rewind me
 
-影片「稍後看」片單：看到想之後找時間看、或看完想回顧的影片，貼上連結就存好，可以分類、加標籤、排定日期、寫帶時間點的筆記。截圖等圖片也能存進來一起管理。
+影片「稍後看」片單：看到想之後找時間看、或看完想回顧的影片，貼上連結就存好，可以分類、加標籤、排定日期、寫帶時間點的筆記。截圖等圖片也能存進來一起管理。另有「稍後做」模式，管理待訪、待買、待辦等清單。
 
 以 **Google Apps Script** 架成網頁，資料存在你自己 Google Drive 裡的一份試算表（一部影片一列），不依賴其他服務。
 
@@ -9,13 +9,14 @@
 - 貼上連結（可連標題一起貼）按 Enter 即存；自動辨識 YouTube、Bilibili、Vimeo、TikTok、IG、FB、X、Twitch
 - 自動抓標題、縮圖、頻道（YouTube／Vimeo 用官方 oEmbed，其他網站讀 Open Graph 資訊；Vimeo 含片長）
 - 圖片：按「圖片」從相簿選或拍照，電腦可 Ctrl+V 貼上截圖或拖進頁面；上傳前會縮到最長邊 1600px，存在 Google Drive 的「Rewind me 圖片」資料夾，和影片一樣可分類、寫筆記、標狀態（刪除時圖片移到 Drive 垃圾桶，30 天內可救回）
+- 「稍後做」模式：頂部切換「稍後看／稍後做」；待訪、待買、待辦等清單（可新增、改名、刪除），輸入一行按 Enter 即存，可附連結、日期、備註，點圓圈標記完成；電腦版各清單並排，手機版一次看一個
 - 「分享 App」：複製網址、產生 TinyURL 短網址、一鍵傳到 LINE（網址帶 `openExternalBrowser=1`，從 LINE 點開會用手機瀏覽器）
 - 三種狀態：待看／想回顧／已看完
 - 依分類篩選，搜尋、排序，隨機挑一部
 - 分類管理：新增、改名（影片一起改）、刪除（影片變未分類）；清單存在 `categories` 工作表
 - 排定日期，到期或逾期會標示
 - 筆記中寫 `12:34` 會變成跳到 YouTube 該時間點的連結
-- 「給自己的話」：頁面下方一段可隨時編輯的文字，存在 `settings` 工作表
+- 「給自己的話」：「稍後做」頁面下方一段可隨時編輯的文字，存在 `settings` 工作表
 - 頁尾可直接開啟試算表（資料本身就在試算表，備份用「檔案 → 下載」）
 
 ## 檔案
@@ -44,5 +45,6 @@
 
 `videos` 工作表欄位：`id, url, title, cat, tags, status, pri, mins, plan, note, created, updated, watched, thumb, author, img`（`img` 為圖片在 Drive 的檔案 ID，連結類項目留空）。
 `categories` 工作表：A 欄一列一個分類名稱。
-`settings` 工作表：A 欄 key、B 欄 value（`note` = 給自己的話；`imgFolder` = 圖片資料夾 ID）。
+`lists` 工作表（稍後做）：`id, list, text, url, note, due, done, created, updated, doneAt`。
+`settings` 工作表：A 欄 key、B 欄 value（`note` = 給自己的話；`imgFolder` = 圖片資料夾 ID；`todoLists` = 稍後做的清單名稱，JSON 陣列）。
 可直接在試算表編輯，但請勿更動 `id` 欄。

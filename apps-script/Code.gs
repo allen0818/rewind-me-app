@@ -17,6 +17,7 @@ function setup() {
   sheet_();
   catSheet_();
   setSheet_();
+  todoSheet_();
   imgFolder_(); // 順便建立圖片資料夾，並在第一次執行時要求 Google Drive 權限
 }
 
@@ -416,4 +417,158 @@ function getImgThumb(id) {
   if (!b) b = f.getBlob();
   const type = /^image\/(jpeg|png|webp|gif)$/.test(b.getContentType()) ? b.getContentType() : 'image/png';
   return 'data:' + type + ';base64,' + Utilities.base64Encode(b.getBytes());
+}
+
+/* ---------- 稍後做：待訪／待買／待辦等清單（項目存在「lists」工作表，清單名稱存在 settings 的 todoLists） ---------- */
+
+const TODO_SHEET = 'lists';
+const TCOLS = ['id', 'list', 'text', 'url', 'note', 'due', 'done', 'created', 'updated', 'doneAt'];
+const TDATE_COLS = ['created', 'updated', 'doneAt'];
+const DEF_LISTS = ['待訪', '待買', '待辦'];
+
+function todoSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(TODO_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(TODO_SHEET);
+    sh.getRange(1, 1, 1, TCOLS.length).setValues([TCOLS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function getTodos() {
+  const sh = todoSheet_();
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, TCOLS.length).getValues().filter(r => r[0] !== '' && r[0] != null).map(r => {
+    const o = {};
+    TCOLS.forEach((c, i) => {
+      const v = r[i];
+      if (TDATE_COLS.indexOf(c) >= 0) o[c] = v instanceof Date ? v.getTime() : (+v || 0);
+      else if (c === 'done') o[c] = v === true || String(v).toUpperCase() === 'TRUE';
+      else o[c] = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v == null ? '' : v);
+    });
+    return o;
+  });
+}
+
+function cleanTodo_(x) {
+  if (!x) throw new Error('資料不正確');
+  const text = String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!text) throw new Error('內容不可空白');
+  return {
+    id: String(x.id || '').slice(0, 40) || Utilities.getUuid(),
+    list: String(x.list || '').slice(0, 30),
+    text: text,
+    url: /^https:\/\/\S+$/i.test(x.url || '') ? String(x.url).slice(0, 2000) : '',
+    note: String(x.note || '').slice(0, 2000),
+    due: /^\d{4}-\d\d-\d\d$/.test(x.due || '') ? x.due : '',
+    done: x.done === true,
+    created: +x.created || Date.now(),
+    updated: Date.now(),
+    doneAt: x.done === true ? (+x.doneAt || Date.now()) : 0,
+  };
+}
+
+function todoRow_(o) {
+  return TCOLS.map(c => {
+    if (TDATE_COLS.indexOf(c) >= 0) return o[c] ? new Date(+o[c]) : '';
+    if (c === 'done') return o.done;
+    return txt_(String(o[c] == null ? '' : o[c]));
+  });
+}
+
+function saveTodo(item) {
+  const o = cleanTodo_(item);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = todoSheet_();
+    const row = findRow_(sh, o.id);
+    if (row) sh.getRange(row, 1, 1, TCOLS.length).setValues([todoRow_(o)]);
+    else sh.appendRow(todoRow_(o));
+  } finally {
+    lock.releaseLock();
+  }
+  return o.updated;
+}
+
+function deleteTodo(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = todoSheet_();
+    const row = findRow_(sh, String(id));
+    if (row) sh.deleteRow(row);
+  } finally {
+    lock.releaseLock();
+  }
+  return true;
+}
+
+function getTodoLists() {
+  const raw = getSetting_('todoLists');
+  if (!raw) return DEF_LISTS.slice();
+  try {
+    const a = JSON.parse(raw);
+    return Array.isArray(a) ? a.map(String) : DEF_LISTS.slice();
+  } catch (e) {
+    return DEF_LISTS.slice();
+  }
+}
+
+function cleanList_(name) {
+  const c = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 30);
+  if (!c) throw new Error('清單名稱不可空白');
+  return c;
+}
+
+function withListLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function addTodoList(name) {
+  const c = cleanList_(name);
+  return withListLock_(() => {
+    const lists = getTodoLists();
+    if (lists.indexOf(c) < 0) { lists.push(c); setSetting_('todoLists', JSON.stringify(lists)); }
+    return lists;
+  });
+}
+
+/** 改名清單，裡面的項目一起改 */
+function renameTodoList(from, to) {
+  from = String(from || '');
+  to = cleanList_(to);
+  return withListLock_(() => {
+    const lists = [];
+    getTodoLists().forEach(c => { const v = c === from ? to : c; if (lists.indexOf(v) < 0) lists.push(v); });
+    setSetting_('todoLists', JSON.stringify(lists));
+    const sh = todoSheet_();
+    const n = sh.getLastRow();
+    if (n > 1) {
+      const rng = sh.getRange(2, TCOLS.indexOf('list') + 1, n - 1, 1);
+      const vals = rng.getValues();
+      if (vals.some(r => String(r[0]) === from)) rng.setValues(vals.map(r => [txt_(String(r[0]) === from ? to : String(r[0]))]));
+    }
+    return lists;
+  });
+}
+
+/** 刪除清單；裡面還有項目時不刪，避免誤刪 */
+function deleteTodoList(name) {
+  name = String(name || '');
+  return withListLock_(() => {
+    const sh = todoSheet_();
+    const n = sh.getLastRow();
+    const used = n > 1 && sh.getRange(2, TCOLS.indexOf('list') + 1, n - 1, 1).getValues().some(r => String(r[0]) === name);
+    if (used) throw new Error('「' + name + '」裡還有項目，請先刪除或移到其他清單');
+    const lists = getTodoLists().filter(c => c !== name);
+    setSetting_('todoLists', JSON.stringify(lists));
+    return lists;
+  });
 }
